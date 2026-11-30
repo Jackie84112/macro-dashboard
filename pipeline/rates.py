@@ -239,12 +239,6 @@ def diff_changes(prev: dict, new: dict) -> tuple[list, dict]:
                 marks.setdefault(row["key"], []).append(f"{y}-{m}")
         if items:
             out.append({"label": row["label"], "items": items})
-    # 快照表：最新值或資料日期與上次不同者，標記「最新」欄底色（key 加 snap_ 前綴）
-    prev_snap = {r["key"]: r for r in prev.get("snapshot", [])}
-    for r in new["snapshot"]:
-        o = prev_snap.get(r["key"])
-        if o is None or (o["cur"], o["date"]) != (r["cur"], r["date"]):
-            marks["snap_" + r["key"]] = ["cur"]
     return out, marks
 
 
@@ -312,6 +306,9 @@ def main() -> None:
         print("資料無變動")
         return
     changes, marks = diff_changes(prev, data) if prev else ([], {})
+    # 本次沒有任何數據表格子變動時，沿用上一次的標記與說明，底色才會一直停在「最近一次有更新」的格子
+    if prev and not marks:
+        changes, marks = prev.get("changes", []), prev.get("changedCells", {})
     data = {"updated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
             "changes": changes, "changedCells": marks, **data}
     OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

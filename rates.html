@@ -1023,7 +1023,7 @@ function renderSnapshot() {
     const txt = r.unit === "pct" || r.unit === "oas" ? `${sign(d)}${d.toFixed(0)} bp` : `${sign(d)}${d.toFixed(2)}${r.unit === "bp" ? " bp" : ""}`;
     const cls = Math.abs(d) < 1e-9 || r.upIsBad === null ? "flat" : ((d > 0) === r.upIsBad ? "bad" : "good");
     const nx = nextRelease(r.schedule);
-    h += `<tr><td class="label">${r.label}</td><td>${r.prev}</td><td class="${((DATA.changedCells || {})["snap_" + r.key] || []).length ? "updated" : ""}">${r.cur}</td><td class="${cls}">${txt}</td>` +
+    h += `<tr><td class="label">${r.label}</td><td>${r.prev}</td><td>${r.cur}</td><td class="${cls}">${txt}</td>` +
       `<td>${fmtDay(r.date)}</td><td class="next${nx.weekly ? " weekly" : ""}">${nx.text}</td></tr>`;
   }
   document.getElementById("snap-table").innerHTML = h + "</tbody>";
