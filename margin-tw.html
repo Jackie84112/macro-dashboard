@@ -101,6 +101,9 @@
       <button class="tog" data-s="p50" style="--dc:var(--p50)"><span class="dot"></span>0050</button>
       <button class="tog" data-s="fin" style="--dc:var(--mar)"><span class="dot"></span>融資餘額</button>
     </div>
+    <div class="grp"><span class="lbl">下欄圖</span>
+      <button class="tog" data-s="spr" style="--dc:#7C3AED" title="融資成長 − 股價成長（近 30 個交易日）；點一下收合／展開"><span class="dot"></span>融資−股價成長差</button>
+    </div>
     <div class="grp"><span class="lbl">底色區間</span>
       <button class="tog" data-s="crash" style="--dc:#E8806F" title="大盤融資維持率低於 150%"><span class="dot"></span>股災級 &lt;150%</button>
       <button class="tog off" data-s="mid" style="--dc:#F0C36B" title="大盤融資維持率 150%–160%"><span class="dot"></span>中型修正 150–160%</button>
@@ -153,7 +156,7 @@ const EVENTS = [
 ];
 const MIN_MONTHS = 5;   // 水位報酬表至少幾個月才列報酬
 const SNAP_PX = 7;   // 游標距紅點幾像素內就吸附，ALL 區間一天不到 1 像素，不吸附很難點中
-const state = {range:"all", show:{p50:true, fin:true, crash:true, mid:false}};
+const state = {range:"all", show:{p50:true, fin:true, spr:true, crash:true, mid:false}};
 const cv = document.getElementById("cv"), tip = document.getElementById("tip"), ctx = cv.getContext("2d");
 let J, N, T, SAMPLES, LAY = null, hoverI = -1, tipOn = false;
 
@@ -188,10 +191,12 @@ function sampleAt(i){   // i 當天或之前最近一筆維持率的索引
   return SAMPLES[k] <= i ? SAMPLES[k] : -1;
 }
 function draw(){
+  const SP = !!(state.show.spr && J && J.spr);   // 第三欄（差值圖）可收合
+  cv.style.height = SP ? "780px" : "600px";
   const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
   cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.clearRect(0,0,W,H);
-  const padL = 62, padR = 14, gap = 30, h1t = 10, h1b = Math.round(H * .44), h2t = h1b + gap, h2b = Math.round(H * .72), h3t = h2b + gap, h3b = H - 30;
+  const padL = 62, padR = 14, gap = 30, h1t = 10, h1b = Math.round(H * (SP ? .44 : .60)), h2t = h1b + gap, h2b = SP ? Math.round(H * .72) : H - 30, h3t = h2b + gap, h3b = H - 30;
   const i0 = visStart(), i1 = N - 1, t0 = T[i0], t1 = T[i1];
   const X = t => padL + (t - t0) / ((t1 - t0) || 1) * (W - padL - padR);
 
@@ -226,7 +231,7 @@ function draw(){
     for(let n = 0; n < SAMPLES.length; n++){ const i = SAMPLES[n]; if(i < i0 || !test(J.ratio[i])) continue;
       const a = n ? (T[SAMPLES[n-1]] + T[i]) / 2 : T[i], b = n < SAMPLES.length - 1 ? (T[i] + T[SAMPLES[n+1]]) / 2 : T[i];
       const xa = X(Math.max(a, t0)), xb = Math.max(X(Math.min(b, t1)), xa + 1);
-      ctx.fillRect(xa, h1t, xb - xa, h1b - h1t); ctx.fillRect(xa, h2t, xb - xa, h2b - h2t); ctx.fillRect(xa, h3t, xb - xa, h3b - h3t); } };
+      ctx.fillRect(xa, h1t, xb - xa, h1b - h1t); ctx.fillRect(xa, h2t, xb - xa, h2b - h2t); if(SP) ctx.fillRect(xa, h3t, xb - xa, h3b - h3t); } };
   if(state.show.mid) band("rgba(240,195,107,0.16)", v => v >= BREAK && v < NORMAL);
   if(state.show.crash) band("rgba(217,79,61,0.10)", v => v < BREAK);
 
@@ -238,7 +243,7 @@ function draw(){
   for(const t of niceLinTicks(rlo, rhi)){ const y = Y2(t);
     ctx.strokeStyle = "rgba(0,0,0,0.06)"; ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
     ctx.textAlign = "right"; ctx.fillStyle = "#8A9097"; ctx.fillText(Math.round(t) + "%", padL - 8, y + 3.5); }
-  for(const t of niceLinTicks(slo, shi)){ const y = Y3(t);
+  if(SP) for(const t of niceLinTicks(slo, shi)){ const y = Y3(t);
     ctx.strokeStyle = "rgba(0,0,0,0.06)"; ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
     ctx.textAlign = "right"; ctx.fillStyle = "#8A9097"; ctx.fillText(Math.round(t) + "%", padL - 8, y + 3.5); }
   // 正常水位／股災級參考線
@@ -287,7 +292,7 @@ function draw(){
   ctx.fillText(`大盤融資維持率 %（紅點線 = ${BREAK}% 股災級修正，灰點線 = ${NORMAL}% 正常水位）`, padL, h2t - 8);
 
   // 第三欄：差值線＋0 軸（紅＝融資比股價快，綠＝股價比融資快）
-  if(J.spr){
+  if(SP){
     const y0 = Y3(0);
     const segs = []; let cur = [], last = -1;
     for(let i = i0; i <= i1; i++){ const v = J.spr[i]; if(v == null) continue;
@@ -309,10 +314,10 @@ function draw(){
   if(hoverI >= i0 && hoverI <= i1){
     const x = X(T[hoverI]);
     ctx.strokeStyle = "rgba(34,38,43,0.35)"; ctx.setLineDash([2,3]);
-    ctx.beginPath(); ctx.moveTo(x, h1t); ctx.lineTo(x, h3b); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(x, h1t); ctx.lineTo(x, SP ? h3b : h2b); ctx.stroke(); ctx.setLineDash([]);
     const dot = (c, px, py) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(px, py, 3.2, 0, 7); ctx.fill(); };
     if(state.show.p50 && reb.p50[hoverI] != null) dot("#2563EB", x, Y1(reb.p50[hoverI]));
-    if(J.spr && J.spr[hoverI] != null) dot("#7C3AED", x, Y3(J.spr[hoverI]));
+    if(SP && J.spr[hoverI] != null) dot("#7C3AED", x, Y3(J.spr[hoverI]));
     const k = sampleAt(hoverI);
     if(k >= i0){ if(state.show.fin) dot("#22262B", X(T[k]), Y1(reb.fin[k])); dot("#D97706", X(T[k]), Y2(J.ratio[k])); }
   }
@@ -345,7 +350,7 @@ function renderTip(ev){
     html += `<div class="r"><i style="--dc:#D97706">維持率</i><b style="color:${r < BREAK ? "#FF9384" : "#F5C36B"}">${r.toFixed(2)}%${at}</b></div>`;
     html += `<div class="r"><i style="--dc:#8A9097">融資餘額</i><b>${comma(J.fin[k])} 億${at}</b></div>`;
   }
-  if(J.spr && J.spr[hoverI] != null) html += `<div class="r"><i style="--dc:#7C3AED">差值（${J.sprWin}日）</i><b style="color:${J.spr[hoverI] > 0 ? "#FF9384" : "#7BD88F"}">${signed(J.spr[hoverI], 1, " 個百分點")}</b></div>`;
+  if(state.show.spr && J.spr && J.spr[hoverI] != null) html += `<div class="r"><i style="--dc:#7C3AED">差值（${J.sprWin}日）</i><b style="color:${J.spr[hoverI] > 0 ? "#FF9384" : "#7BD88F"}">${signed(J.spr[hoverI], 1, " 個百分點")}</b></div>`;
   tip.innerHTML = html; tip.style.display = "block";
   const r = cv.getBoundingClientRect(), mx = ev.clientX - r.left, bw = tip.offsetWidth;
   tip.style.left = Math.min(Math.max(mx - bw / 2, 8), cv.clientWidth - bw - 8) + "px";
