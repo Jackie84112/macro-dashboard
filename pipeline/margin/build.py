@@ -11,6 +11,8 @@ os.chdir(os.path.dirname(os.path.abspath(__file__)))
 sys.stdout.reconfigure(encoding="utf-8")
 AUTO = "--auto" in sys.argv
 UPDATED = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=8)).strftime("%Y/%m/%d")   # 台灣日期
+UPDATED_TS = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=8)).strftime("%Y/%m/%d %H:%M")   # 標題下方灰字：資料更新時間（台灣）
+UPDATED_TS = os.environ.get("MARGIN_UPDATED_TS", UPDATED_TS)
 UPDATED = os.environ.get("MARGIN_UPDATED", UPDATED)   # 只改版面重產時沿用原「最後更新」日期
 
 fin = pd.read_excel("margin-statistics.xlsx")
@@ -103,7 +105,7 @@ tpl=open("template.html",encoding="utf-8").read()
 html=(tpl.replace("__DATA__",json.dumps(data,ensure_ascii=False))
          .replace("__BACKTEST_ROWS__","\n".join(rows))
          .replace("__LAST_MONTH__",last_idx_month.replace("-","/"))
-         .replace("__UPDATED__",UPDATED))
+         .replace("__UPDATED__",UPDATED).replace("__UPDATED_TS__",UPDATED_TS))
 # 頁尾：指數最新月若為抓取當月 → 標註月中值日期
 fetched = ya.get("_fetched")
 _fd = dt.date.fromisoformat(fetched) if fetched else None
@@ -115,7 +117,7 @@ if "--keep-note" in sys.argv and os.path.exists("../../margin.html"):   # 每日
     _m = re.search(r'\n\s*<p class="auto-note">.*?</p>', open("../../margin.html",encoding="utf-8").read(), re.S)
     auto_note = _m.group(0) if _m else ""
 html=(html.replace("__AUTO_NOTE__",auto_note).replace("__LAST_FIN__",last_fin).replace("__IDX_NOTE__",idx_note))
-for tag in ("__DATA__","__BACKTEST_ROWS__","__LAST_MONTH__","__UPDATED__","__AUTO_NOTE__","__LAST_FIN__","__IDX_NOTE__"):
+for tag in ("__DATA__","__BACKTEST_ROWS__","__LAST_MONTH__","__UPDATED__","__UPDATED_TS__","__AUTO_NOTE__","__LAST_FIN__","__IDX_NOTE__"):
     assert tag not in html, tag
 open("dashboard.html","w",encoding="utf-8").write(html)
 print("dashboard.html", len(html), "bytes")
