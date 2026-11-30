@@ -158,7 +158,7 @@ const MIN_MONTHS = 5;   // 水位報酬表至少幾個月才列報酬
 const SNAP_PX = 7;   // 游標距紅點幾像素內就吸附，ALL 區間一天不到 1 像素，不吸附很難點中
 const state = {range:"all", show:{p50:true, fin:true, spr:true, crash:true, mid:false}};
 const cv = document.getElementById("cv"), tip = document.getElementById("tip"), ctx = cv.getContext("2d");
-let J, N, T, SAMPLES, LAY = null, hoverI = -1, tipOn = false;
+let sprHit = null, J, N, T, SAMPLES, LAY = null, hoverI = -1, tipOn = false;
 
 const slash = d => { const [y,m,dd] = d.split("-"); return `${y}/${+m}/${+dd}`; };
 const md = d => { const [,m,dd] = d.split("-"); return `${+m}/${+dd}`; };
@@ -191,11 +191,12 @@ function sampleAt(i){   // i 當天或之前最近一筆維持率的索引
   return SAMPLES[k] <= i ? SAMPLES[k] : -1;
 }
 function draw(){
+  sprHit = null;
   const SP = !!(state.show.spr && J && J.spr);   // 第三欄（差值圖）可收合
-  cv.style.height = SP ? "780px" : "600px";
-  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
-  cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr,0,0,dpr,0,0);
-  ctx.clearRect(0,0,W,H);
+  cv.style.height = SP ? "780px" : "636px";   // 收合時底部留 36px 細條，點它可展開
+  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H0 = cv.clientHeight, H = SP ? H0 : H0 - 36;
+  cv.width = W * dpr; cv.height = H0 * dpr; ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,W,H0);
   const padL = 62, padR = 14, gap = 30, h1t = 10, h1b = Math.round(H * (SP ? .44 : .60)), h2t = h1b + gap, h2b = SP ? Math.round(H * .72) : H - 30, h3t = h2b + gap, h3b = H - 30;
   const i0 = visStart(), i1 = N - 1, t0 = T[i0], t1 = T[i1];
   const X = t => padL + (t - t0) / ((t1 - t0) || 1) * (W - padL - padR);
@@ -307,7 +308,13 @@ function draw(){
     }
     ctx.strokeStyle = "#22262B"; ctx.beginPath(); ctx.moveTo(padL, y0); ctx.lineTo(W - padR, y0); ctx.stroke();
     ctx.textAlign = "left"; ctx.fillStyle = "#6B7178"; ctx.font = "11.5px 'Noto Sans TC','Microsoft JhengHei',sans-serif";
-    ctx.fillText(`融資成長 − 股價成長（近 ${J.sprWin} 個交易日，%；紅＝融資比股價快，穿越 0 軸＝交叉）`, padL, h3t - 8);
+    ctx.fillText(`▾ 融資成長 − 股價成長（近 ${J.sprWin} 個交易日，%；紅＝融資比股價快，穿越 0 軸＝交叉）　［點此收合］`, padL, h3t - 8);
+    sprHit = [h3t - 24, h3t];
+  } else if(J && J.spr){   // 收合時：底部細條，點一下展開
+    ctx.fillStyle = "rgba(124,58,237,0.07)"; ctx.fillRect(padL, H + 4, W - padL - padR, 28);
+    ctx.textAlign = "left"; ctx.fillStyle = "#6B7178"; ctx.font = "11.5px 'Noto Sans TC','Microsoft JhengHei',sans-serif";
+    ctx.fillText("▸ 融資成長 − 股價成長（近 " + J.sprWin + " 個交易日）　［點此展開］", padL + 10, H + 22);
+    sprHit = [H + 4, H + 32];
   }
 
   // 十字線
@@ -356,9 +363,11 @@ function renderTip(ev){
   tip.style.left = Math.min(Math.max(mx - bw / 2, 8), cv.clientWidth - bw - 8) + "px";
   tip.style.top = (ev.clientY - r.top < 200 ? ev.clientY - r.top + 26 : ev.clientY - r.top - tip.offsetHeight - 18) + "px";
 }
-cv.addEventListener("pointermove", ev => { hoverI = idxFromEvent(ev); draw(); if(tipOn && hoverI >= 0) renderTip(ev); else tip.style.display = "none"; });
+cv.addEventListener("pointermove", ev => { cv.style.cursor = inSprHit(ev) ? "pointer" : ""; hoverI = idxFromEvent(ev); draw(); if(tipOn && hoverI >= 0) renderTip(ev); else tip.style.display = "none"; });
 cv.addEventListener("pointerleave", () => { hoverI = -1; tip.style.display = "none"; draw(); });
-cv.addEventListener("click", ev => { tipOn = !tipOn; hoverI = idxFromEvent(ev); draw(); if(tipOn && hoverI >= 0) renderTip(ev); else tip.style.display = "none"; });
+const sprToggle = () => { state.show.spr = !state.show.spr; const b = document.querySelector('button.tog[data-s="spr"]'); if(b) b.classList.toggle("off", !state.show.spr); hoverI = -1; tip.style.display = "none"; draw(); };
+const inSprHit = ev => { if(!sprHit) return false; const r = cv.getBoundingClientRect(), y = ev.clientY - r.top, x = ev.clientX - r.left; return y >= sprHit[0] && y <= sprHit[1] && x >= 62; };
+cv.addEventListener("click", ev => { if(inSprHit(ev)){ sprToggle(); return; } tipOn = !tipOn; hoverI = idxFromEvent(ev); draw(); if(tipOn && hoverI >= 0) renderTip(ev); else tip.style.display = "none"; });
 document.querySelectorAll("button.rng").forEach(b => b.addEventListener("click", () => {
   document.querySelectorAll("button.rng").forEach(x => x.classList.remove("on"));
   b.classList.add("on"); state.range = b.dataset.r; draw();
