@@ -190,6 +190,16 @@ function sampleAt(i){   // i 當天或之前最近一筆維持率的索引
   while(a <= b){ const m = (a + b) >> 1; if(SAMPLES[m] <= i){ k = m; a = m + 1; } else b = m - 1; }
   return SAMPLES[k] <= i ? SAMPLES[k] : -1;
 }
+// 副圖標題列（樣式同 VPVR 回放）：左側 ▾／▸ 箭頭，標題紫色、說明灰色小字
+function sprTitle(y, folded){
+  ctx.textAlign = "left"; ctx.fillStyle = "#57606a"; ctx.font = "15px 'Noto Sans TC','Microsoft JhengHei',sans-serif";
+  ctx.fillText(folded ? "▸" : "▾", 40, y + 1);
+  ctx.font = "12px 'Noto Sans TC','Microsoft JhengHei',sans-serif"; ctx.fillStyle = "#7C3AED";
+  ctx.fillText("融資成長 − 股價成長", 62, y);
+  const w = ctx.measureText("融資成長 − 股價成長").width;
+  ctx.font = "11px 'Noto Sans TC','Microsoft JhengHei',sans-serif"; ctx.fillStyle = "#8c959f";
+  ctx.fillText(`近 ${J.sprWin} 個交易日，%；紅＝融資比股價快，穿越 0 軸＝交叉` + (folded ? "（已折疊，點標題展開）" : ""), 62 + w + 8, y);
+}
 function draw(){
   sprHit = null;
   const SP = !!(state.show.spr && J && J.spr);   // 第三欄（差值圖）可收合
@@ -307,13 +317,10 @@ function draw(){
       ctx.strokeStyle = "#7C3AED"; ctx.lineWidth = 1.3; trace(s); ctx.stroke(); ctx.lineWidth = 1;
     }
     ctx.strokeStyle = "#22262B"; ctx.beginPath(); ctx.moveTo(padL, y0); ctx.lineTo(W - padR, y0); ctx.stroke();
-    ctx.textAlign = "left"; ctx.fillStyle = "#6B7178"; ctx.font = "11.5px 'Noto Sans TC','Microsoft JhengHei',sans-serif";
-    ctx.fillText(`▾ 融資成長 − 股價成長（近 ${J.sprWin} 個交易日，%；紅＝融資比股價快，穿越 0 軸＝交叉）　［點此收合］`, padL, h3t - 8);
-    sprHit = [h3t - 24, h3t];
-  } else if(J && J.spr){   // 收合時：底部細條，點一下展開
-    ctx.fillStyle = "rgba(124,58,237,0.07)"; ctx.fillRect(padL, H + 4, W - padL - padR, 28);
-    ctx.textAlign = "left"; ctx.fillStyle = "#6B7178"; ctx.font = "11.5px 'Noto Sans TC','Microsoft JhengHei',sans-serif";
-    ctx.fillText("▸ 融資成長 − 股價成長（近 " + J.sprWin + " 個交易日）　［點此展開］", padL + 10, H + 22);
+    sprTitle(h3t - 8, false);
+    sprHit = [h3t - 26, h3t + 2];
+  } else if(J && J.spr){   // 收合時：只留標題列（同 VPVR 回放副圖折疊樣式），點標題展開
+    sprTitle(H + 22, true);
     sprHit = [H + 4, H + 32];
   }
 
@@ -366,7 +373,7 @@ function renderTip(ev){
 cv.addEventListener("pointermove", ev => { cv.style.cursor = inSprHit(ev) ? "pointer" : ""; hoverI = idxFromEvent(ev); draw(); if(tipOn && hoverI >= 0) renderTip(ev); else tip.style.display = "none"; });
 cv.addEventListener("pointerleave", () => { hoverI = -1; tip.style.display = "none"; draw(); });
 const sprToggle = () => { state.show.spr = !state.show.spr; const b = document.querySelector('button.tog[data-s="spr"]'); if(b) b.classList.toggle("off", !state.show.spr); hoverI = -1; tip.style.display = "none"; draw(); };
-const inSprHit = ev => { if(!sprHit) return false; const r = cv.getBoundingClientRect(), y = ev.clientY - r.top, x = ev.clientX - r.left; return y >= sprHit[0] && y <= sprHit[1] && x >= 62; };
+const inSprHit = ev => { if(!sprHit) return false; const r = cv.getBoundingClientRect(), y = ev.clientY - r.top, x = ev.clientX - r.left; return y >= sprHit[0] && y <= sprHit[1] && x >= 30; };
 cv.addEventListener("click", ev => { if(inSprHit(ev)){ sprToggle(); return; } tipOn = !tipOn; hoverI = idxFromEvent(ev); draw(); if(tipOn && hoverI >= 0) renderTip(ev); else tip.style.display = "none"; });
 document.querySelectorAll("button.rng").forEach(b => b.addEventListener("click", () => {
   document.querySelectorAll("button.rng").forEach(x => x.classList.remove("on"));
