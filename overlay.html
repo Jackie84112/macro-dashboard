@@ -181,9 +181,9 @@
 
   <section class="card controls" id="ctlMain">
     <div class="grp"><span class="lbl">區間</span>
-      <button class="rng" data-r="63">3M</button><button class="rng" data-r="126">6M</button>
+      <button class="rng on" data-r="63">3M</button><button class="rng" data-r="126">6M</button>
       <button class="rng" data-r="252">1Y</button><button class="rng" data-r="504">2Y</button>
-      <button class="rng on" data-r="all">ALL</button>
+      <button class="rng" data-r="all">ALL</button>
     </div>
     <div class="grp"><span class="lbl">疊圖線</span>
       <button class="tog" data-s="spx" style="--dc:var(--spx)"><span class="dot"></span>S&amp;P 500</button>
@@ -193,7 +193,7 @@
     <div class="grp"><span class="lbl">下欄指標</span>
       <button class="tog" data-s="dgs10" style="--dc:var(--dgs10)"><span class="dot"></span>10 年期殖利率</button>
       <button class="tog" data-s="oas_ig" style="--dc:var(--ig)"><span class="dot"></span>投資級利差</button>
-      <button class="tog" data-s="oas_hy" style="--dc:var(--hy)"><span class="dot"></span>垃圾級利差</button>
+      <button class="tog off" data-s="oas_hy" style="--dc:var(--hy)"><span class="dot"></span>垃圾級利差</button>
     </div>
     <div class="grp"><span class="lbl">底色區間</span>
       <button class="tog" data-s="events" style="--dc:#E8806F"><span class="dot"></span>事件</button>
@@ -458,7 +458,7 @@ const YLD_EXTRA = [
 // 近 5 年（2021/11/12–2026/11/9）日資料平均：（10Y 公債殖利率＋OAS）；FRED 只留近 3 年 ICE 資料，2021/11–2023/11 取自 FRED 2023–24 年存檔（Wayback），重疊日與現行值逐筆相同
 const YLD_AVG = {ig:4.97, hy:7.46};
 const EVENT_DAYS = 1, EVENT_MIN_W = 4, EVENT_HIT = 4;   // 底色帶寬＝事件當天；長區間至少 4px；滑鼠容許 ±4px 才點得到
-const state = {range:"all", show:{spx:true,ndx:true,sox:true,dgs10:true,oas_ig:true,oas_hy:true,events:true}};
+const state = {range:"63", show:{spx:true,ndx:true,sox:true,dgs10:true,oas_ig:true,oas_hy:false,events:true}};
 const cv = document.getElementById("cv"), tip = document.getElementById("tip");
 const ctx = cv.getContext("2d");
 let RAW = {}, M = [], N = 0, LAY = null, hoverI = -1, tipOn = false;
@@ -800,6 +800,7 @@ fetch("data/overlay.json",{cache:"no-store"}).then(r=>r.json()).then(j=>{
     });
     document.querySelectorAll("#rcvHist tr.dvg").forEach(g=>g.addEventListener("click",()=>{ const o=g.classList.toggle("open"); g.nextElementSibling.classList.toggle("fold",!o); }));
   })();
+  document.querySelectorAll("#rcvHist tr.dvg.hl").forEach(g=>{ g.classList.add("open"); g.nextElementSibling.classList.remove("fold"); }); // 預設展開本波（CDS+民主黨勝選）
   document.getElementById("subRange").textContent=` ｜ ${M[0].slice(0,7).replace("-","/")} – ${M[N-1].slice(0,7).replace("-","/")}`;
   draw();
 });
