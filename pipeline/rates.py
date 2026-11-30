@@ -57,9 +57,16 @@ def write_overlay(daily: dict) -> None:
         return
     start = daily["oas_hy"].dropna().index.min()
     cut = lambda s: s[s.index >= start].dropna()
+
+    def drop_carry(oas):
+        """美債休市的平日（感恩節/榮民節/哥倫布日等）ICE 只沿用前一日值，視同沒有資料而剔除；
+        週末的月底列是真實月底重估，保留。"""
+        c = cut(oas)
+        closed = [d for d in c.index if d.weekday() < 5 and d not in daily["dgs10"].dropna().index]
+        return c.drop(closed)
     data = {**{k: points(cut(v), 2) for k, v in idx.items()},
             "dgs10": points(cut(daily["dgs10"]), 2),
-            "oas_ig": points(cut(daily["oas_ig"]), 0), "oas_hy": points(cut(daily["oas_hy"]), 0)}
+            "oas_ig": points(drop_carry(daily["oas_ig"]), 0), "oas_hy": points(drop_carry(daily["oas_hy"]), 0)}
     prev = json.loads(out.read_text(encoding="utf-8")) if out.exists() else None
     if prev and {k: v for k, v in prev.items() if k != "updated"} == data:
         return
