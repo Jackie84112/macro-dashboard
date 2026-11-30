@@ -85,7 +85,6 @@
     <div>
       <h1>台股融資槓桿監測</h1>
       <p class="sub" id="sub">大盤融資維持率、融資餘額 × 元大台灣 50（0050）</p>
-      <p class="sub" id="upd" style="margin-top:2px"></p>
     </div>
   </header>
 
@@ -402,8 +401,7 @@ function renderTables(){
     `維持率 = Σ(上市各股融資餘額張 × 收盤價 × 1000) ÷ 融資金額餘額（含 ETF，同大盤監控）；融資餘額 = 上市融資金額今日餘額。`]);
   document.getElementById("foot").innerHTML =
     `<div>資料：證交所 MI_MARGN、MI_INDEX（維持率逐股重建）｜Yahoo Finance 0050 還原權息價（已修正 2014 年以前的分割斷點）</div><div>最後更新 ${J.updated}（融資數據至 ${slash(L.fDate)}，0050 至 ${slash(L.pDate)}）；上欄為區間起點 = 100 的對數座標，實際數值點圖看浮標</div>`;
-  document.getElementById("upd").textContent = `資料更新：${J.updated}（台灣時間）`;
-  document.getElementById("sub").textContent = `大盤融資維持率、融資餘額 × 元大台灣 50（0050）｜ ${J.dates[0].slice(0, 7).replace("-", "/")} – ${J.dates[N-1].slice(0, 7).replace("-", "/")}`;
+  document.getElementById("sub").textContent = `大盤融資維持率、融資餘額 × 元大台灣 50（0050）｜ ${J.dates[0].slice(0, 7).replace("-", "/")} – ${J.dates[N-1].slice(0, 7).replace("-", "/")} ｜ 資料更新：${J.updated}（台灣時間）`;
 }
 fetch("data/margin-tw.json", {cache:"no-cache"}).then(r => r.json()).then(j => {
   J = j; N = j.dates.length; T = j.dates.map(d => Date.parse(d + "T00:00:00"));
