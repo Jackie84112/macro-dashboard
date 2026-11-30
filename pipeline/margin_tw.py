@@ -86,6 +86,28 @@ def fetch_day(ymd, last):
     return round(mv / fin * 100, 2), round(fin / 1e8, 1)
 
 
+FIN_DAILY = ROOT / "data" / "margin-tw-fin-daily.csv"
+SPREAD_WIN = 30   # 斜率差視窗：30 個交易日（使用者 2026-11-30 定案）
+
+
+def spread_series(dates, px, hist):
+    """融資成長 − 股價成長（%，滾動 SPREAD_WIN 個交易日）。融資餘額＝逐日補抓檔（fetch_fin_daily.py）＋維持率歷史（以後者為準）；
+    只在 0050 與融資餘額同日都有值的交易日上算，視窗起點與終點相隔超過 60 個日曆天（資料有缺口）就留空。"""
+    fin = {}
+    if FIN_DAILY.exists():
+        with FIN_DAILY.open(encoding="utf-8", newline="") as f:
+            fin = {r["date"]: float(r["fin"]) for r in csv.DictReader(f) if r["fin"]}
+    fin.update({d: v[1] for d, v in hist.items()})
+    days = [d for d in dates if d in px and d in fin]
+    out = {}
+    for k in range(SPREAD_WIN, len(days)):
+        a, b = days[k - SPREAD_WIN], days[k]
+        if (dt.date.fromisoformat(b) - dt.date.fromisoformat(a)).days > 60:
+            continue
+        out[b] = round((fin[b] / fin[a] - px[b] / px[a]) * 100, 2)
+    return out
+
+
 def load_hist():
     if not HIST.exists():
         return {}
@@ -440,6 +462,7 @@ def build(hist):
     today = now.strftime("%Y-%m-%d")
     dates = sorted(set(hist) | set(px))
     zs, z0, z1 = zones(hist, p, today)
+    spr = spread_series(dates, px, hist)
     hd = sorted(hist)
     recent = []
     for d in hd[-RECENT:]:
@@ -459,6 +482,7 @@ def build(hist):
            "p50": [round(px[d], 2) if d in px else None for d in dates],
            "soxx": align_ffill(soxx, dates) if soxx else [None] * len(dates),
            "ratio": [hist[d][0] if d in hist else None for d in dates],
+           "spr": [spr.get(d) for d in dates], "sprWin": SPREAD_WIN,
            "fin": [hist[d][1] if d in hist else None for d in dates],
            "zones": zs, "zoneStart": z0, "zoneEnd": z1, "events": events(hist, p), "finEvents": fin_events(hist), "sens": sensitivity(hist, p), "recent": recent,
            "latest": {"p": round(px[ld], 2), "pDate": ld, "pPeak": round(px[peak], 2), "pFromPeak": round((px[ld] / px[peak] - 1) * 100, 1),

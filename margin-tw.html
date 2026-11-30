@@ -35,7 +35,7 @@
   button.tog.off .dot{background:#D8DADD;}
   button:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
   .chartbox{position:relative;}
-  canvas{display:block;width:100%;height:600px;}
+  canvas{display:block;width:100%;height:780px;}
   #tip{position:absolute;pointer-events:none;background:rgba(34,38,43,.94);color:#F2F1EE;
     border-radius:8px;padding:9px 12px;font-size:12.5px;line-height:1.55;display:none;
     min-width:190px;z-index:5;font-variant-numeric:tabular-nums;}
@@ -191,7 +191,7 @@ function draw(){
   const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
   cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.clearRect(0,0,W,H);
-  const padL = 62, padR = 14, gap = 30, h1t = 10, h1b = Math.round(H * .60), h2t = h1b + gap, h2b = H - 30;
+  const padL = 62, padR = 14, gap = 30, h1t = 10, h1b = Math.round(H * .44), h2t = h1b + gap, h2b = Math.round(H * .72), h3t = h2b + gap, h3b = H - 30;
   const i0 = visStart(), i1 = N - 1, t0 = T[i0], t1 = T[i1];
   const X = t => padL + (t - t0) / ((t1 - t0) || 1) * (W - padL - padR);
 
@@ -214,12 +214,19 @@ function draw(){
   rlo = Math.floor(rlo / 10) * 10 - 5; rhi = Math.ceil(rhi / 10) * 10 + 5;
   const Y2 = v => h2b - (v - rlo) / (rhi - rlo) * (h2b - h2t);
 
+  // 下欄（第三欄）：融資成長 − 股價成長（滾動 N 個交易日），穿越 0 軸＝交叉
+  let slo = 0, shi = 0;
+  for(let i = i0; i <= i1; i++){ const v = J.spr && J.spr[i]; if(v != null){ slo = Math.min(slo, v); shi = Math.max(shi, v); } }
+  if(shi - slo < 1){ slo = -5; shi = 5; }
+  const spad = (shi - slo) * .08; slo -= spad; shi += spad;
+  const Y3 = v => h3b - (v - slo) / (shi - slo) * (h3b - h3t);
+
   // 底色：每筆維持率樣本涵蓋到前後樣本的中點，疏密不一也不會留白
   const band = (color, test) => { ctx.fillStyle = color;
     for(let n = 0; n < SAMPLES.length; n++){ const i = SAMPLES[n]; if(i < i0 || !test(J.ratio[i])) continue;
       const a = n ? (T[SAMPLES[n-1]] + T[i]) / 2 : T[i], b = n < SAMPLES.length - 1 ? (T[i] + T[SAMPLES[n+1]]) / 2 : T[i];
       const xa = X(Math.max(a, t0)), xb = Math.max(X(Math.min(b, t1)), xa + 1);
-      ctx.fillRect(xa, h1t, xb - xa, h1b - h1t); ctx.fillRect(xa, h2t, xb - xa, h2b - h2t); } };
+      ctx.fillRect(xa, h1t, xb - xa, h1b - h1t); ctx.fillRect(xa, h2t, xb - xa, h2b - h2t); ctx.fillRect(xa, h3t, xb - xa, h3b - h3t); } };
   if(state.show.mid) band("rgba(240,195,107,0.16)", v => v >= BREAK && v < NORMAL);
   if(state.show.crash) band("rgba(217,79,61,0.10)", v => v < BREAK);
 
@@ -229,6 +236,9 @@ function draw(){
     ctx.strokeStyle = "rgba(0,0,0,0.06)"; ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
     ctx.textAlign = "right"; ctx.fillText(t >= 1000 ? (t / 1000) + "k" : Math.round(t), padL - 8, y + 3.5); }
   for(const t of niceLinTicks(rlo, rhi)){ const y = Y2(t);
+    ctx.strokeStyle = "rgba(0,0,0,0.06)"; ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+    ctx.textAlign = "right"; ctx.fillStyle = "#8A9097"; ctx.fillText(Math.round(t) + "%", padL - 8, y + 3.5); }
+  for(const t of niceLinTicks(slo, shi)){ const y = Y3(t);
     ctx.strokeStyle = "rgba(0,0,0,0.06)"; ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
     ctx.textAlign = "right"; ctx.fillStyle = "#8A9097"; ctx.fillText(Math.round(t) + "%", padL - 8, y + 3.5); }
   // 正常水位／股災級參考線
@@ -276,13 +286,33 @@ function draw(){
   ctx.textAlign = "left"; ctx.fillStyle = "#6B7178"; ctx.font = "11.5px 'Noto Sans TC','Microsoft JhengHei',sans-serif";
   ctx.fillText(`大盤融資維持率 %（紅點線 = ${BREAK}% 股災級修正，灰點線 = ${NORMAL}% 正常水位）`, padL, h2t - 8);
 
+  // 第三欄：差值線＋0 軸（紅＝融資比股價快，綠＝股價比融資快）
+  if(J.spr){
+    const y0 = Y3(0);
+    const segs = []; let cur = [], last = -1;
+    for(let i = i0; i <= i1; i++){ const v = J.spr[i]; if(v == null) continue;
+      if(cur.length && i - last > 5){ segs.push(cur); cur = []; } cur.push(i); last = i; }
+    if(cur.length) segs.push(cur);
+    const trace = s => { ctx.beginPath(); s.forEach((i, n) => { const x = X(T[i]), y = Y3(J.spr[i]); n ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); };
+    for(const s of segs){
+      for(const [col, clipY, clipH] of [["rgba(217,79,61,0.22)", h3t, y0 - h3t], ["rgba(12,163,12,0.20)", y0, h3b - y0]]){
+        ctx.save(); ctx.beginPath(); ctx.rect(padL, clipY, W - padL - padR, Math.max(clipH, 0)); ctx.clip();
+        trace(s); ctx.lineTo(X(T[s[s.length-1]]), y0); ctx.lineTo(X(T[s[0]]), y0); ctx.closePath(); ctx.fillStyle = col; ctx.fill(); ctx.restore(); }
+      ctx.strokeStyle = "#7C3AED"; ctx.lineWidth = 1.3; trace(s); ctx.stroke(); ctx.lineWidth = 1;
+    }
+    ctx.strokeStyle = "#22262B"; ctx.beginPath(); ctx.moveTo(padL, y0); ctx.lineTo(W - padR, y0); ctx.stroke();
+    ctx.textAlign = "left"; ctx.fillStyle = "#6B7178"; ctx.font = "11.5px 'Noto Sans TC','Microsoft JhengHei',sans-serif";
+    ctx.fillText(`融資成長 − 股價成長（近 ${J.sprWin} 個交易日，%；紅＝融資比股價快，穿越 0 軸＝交叉）`, padL, h3t - 8);
+  }
+
   // 十字線
   if(hoverI >= i0 && hoverI <= i1){
     const x = X(T[hoverI]);
     ctx.strokeStyle = "rgba(34,38,43,0.35)"; ctx.setLineDash([2,3]);
-    ctx.beginPath(); ctx.moveTo(x, h1t); ctx.lineTo(x, h2b); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(x, h1t); ctx.lineTo(x, h3b); ctx.stroke(); ctx.setLineDash([]);
     const dot = (c, px, py) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(px, py, 3.2, 0, 7); ctx.fill(); };
     if(state.show.p50 && reb.p50[hoverI] != null) dot("#2563EB", x, Y1(reb.p50[hoverI]));
+    if(J.spr && J.spr[hoverI] != null) dot("#7C3AED", x, Y3(J.spr[hoverI]));
     const k = sampleAt(hoverI);
     if(k >= i0){ if(state.show.fin) dot("#22262B", X(T[k]), Y1(reb.fin[k])); dot("#D97706", X(T[k]), Y2(J.ratio[k])); }
   }
@@ -315,6 +345,7 @@ function renderTip(ev){
     html += `<div class="r"><i style="--dc:#D97706">維持率</i><b style="color:${r < BREAK ? "#FF9384" : "#F5C36B"}">${r.toFixed(2)}%${at}</b></div>`;
     html += `<div class="r"><i style="--dc:#8A9097">融資餘額</i><b>${comma(J.fin[k])} 億${at}</b></div>`;
   }
+  if(J.spr && J.spr[hoverI] != null) html += `<div class="r"><i style="--dc:#7C3AED">差值（${J.sprWin}日）</i><b style="color:${J.spr[hoverI] > 0 ? "#FF9384" : "#7BD88F"}">${signed(J.spr[hoverI], 1, " 個百分點")}</b></div>`;
   tip.innerHTML = html; tip.style.display = "block";
   const r = cv.getBoundingClientRect(), mx = ev.clientX - r.left, bw = tip.offsetWidth;
   tip.style.left = Math.min(Math.max(mx - bw / 2, 8), cv.clientWidth - bw - 8) + "px";
