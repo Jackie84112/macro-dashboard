@@ -272,6 +272,11 @@ def main() -> None:
     except Exception as e:  # 財政部網址曾改版(2026-12 起 404)：退回只用 FRED（約晚 1–2 天）
         print("財政部殖利率抓取失敗，改用 FRED：", e)
         dgs2, dgs10 = fred("DGS2"), fred("DGS10")
+        try:  # 10Y 以 Yahoo ^TNX 補最近幾天（與財政部差約 1bp）；2Y 無可靠替代源，維持 FRED
+            tnx = yahoo("^TNX").round(2)
+            dgs10 = with_recent(dgs10, tnx[tnx.index > dgs10.dropna().index.max()])
+        except Exception as e2:
+            print("^TNX 補值失敗：", e2)
     daily = {
         "dgs2": dgs2, "dgs10": dgs10, "t10y2y": (dgs10 - dgs2).dropna().round(2),
         "hy_bb": fred("BAMLH0A1HYBBEY"), "hy_b": fred("BAMLH0A2HYBEY"), "hy_ccc": fred("BAMLH0A3HYCEY"),
