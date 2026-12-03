@@ -198,7 +198,7 @@ table.fwt tr.bx-bot td { --bb: var(--series-1); }
 .fedbs-regimes { align-items: center; margin-top: 8px; }
 .fedbs-regimes .rg-lab { font-size: 12px; color: var(--text-secondary); }
 .fedbs-regimes button i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; opacity: .85; }
-.fedbs-regimes button i.ln { height: 2px; border-radius: 0; background: var(--text-secondary); vertical-align: 3px; }
+.fedbs-regimes button i.ln { height: 2px; border-radius: 0; background: #1a9e94; vertical-align: 3px; }
 .notes { margin: 8px 0 12px; font-size: 12px; color: var(--text-secondary); }
 .notes p { margin: 2px 0; }
 footer { color: var(--text-muted); font-size: 12px; margin-top: 24px; }
@@ -1041,7 +1041,7 @@ function renderFedbs() {
   const [al, ar, as] = fit.ax;
   const n = fit.n;
   const text2 = css("--text-secondary"), grid = css("--grid"), muted = css("--text-muted");
-  const c1 = css("--series-1"), c2 = css("--series-2"), c3 = css("--text-secondary");
+  const c1 = css("--series-1"), c2 = css("--series-2"), c3 = "#1a9e94";
   const regimes = fedbsRegimes();
   const yearly = fedbsYears >= 3;   // 3 年以上：每一年都標出來
   const wp = { d: last, v: W[W.length - 1][1], pv: W[W.length - 2][1] }, pu = ffrAt(U, last), pl = ffrAt(L, last);
@@ -1089,7 +1089,7 @@ function renderFedbs() {
       { name: "利率下緣", type: "line", yAxisIndex: 1, step: "end", data: L, showSymbol: false,
         lineStyle: { width: 1.5, color: c2, type: "dashed", opacity: 0.8 }, itemStyle: { color: c2 } },
       ...(sv.length ? [{ name: "SOX 股價", type: "line", yAxisIndex: 2, data: SOX, showSymbol: false,
-        lineStyle: { width: 1.5, color: c3 }, itemStyle: { color: c3 } }] : []),
+        lineStyle: { width: 1.8, color: c3 }, itemStyle: { color: c3 } }] : []),
     ],
   }, true);
 }

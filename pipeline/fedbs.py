@@ -2,7 +2,7 @@
 
 - walcl：Fed 總資產（WALCL，週三，百萬美元 → 兆美元），2017-01 起
 - ffr_upper／ffr_lower：聯邦基金利率目標區間上下緣（DFEDTARU／DFEDTARL），階梯，只留變動日（含起點與最後一天）
-- sox：費城半導體指數 ^SOX 日收盤（Yahoo Finance），疊圖用；Yahoo 失敗時沿用上次檔案裡的 sox
+- sox：費城半導體指數 ^SOX 週價（Yahoo 日收盤，每週取最後一個交易日），疊圖用；Yahoo 失敗時沿用上次檔案裡的 sox
 獨立於 rates.py（那邊資料自 2018 起，這張圖要 2017），失敗時沿用上次檔案不擋其他排程。
 """
 import io
@@ -44,6 +44,12 @@ def yahoo(symbol: str) -> pd.Series:
     return s.groupby(level=0).last()
 
 
+def weekly(s: pd.Series) -> pd.Series:
+    """日資料 → 週價：每個週（週一到週五）取最後一個交易日（本週還沒收完就取最新一天）。"""
+    wk = pd.Series(s.index.to_period("W-FRI"), index=s.index)
+    return s[wk != wk.shift(-1)]
+
+
 def changes_only(s: pd.Series) -> pd.Series:
     keep = s[s.diff() != 0]
     return pd.concat([keep, s.iloc[[-1]]]).groupby(level=0).last()
@@ -66,7 +72,7 @@ def main() -> None:
     upper, lower = upper[upper.index <= end], lower[lower.index <= end]
     prev = json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else None
     try:
-        sox = pts(yahoo("^SOX"), 1)
+        sox = pts(weekly(yahoo("^SOX")), 1)
     except Exception as e:  # Yahoo 偶爾失敗：沿用上次的 SOX，不擋利率與資產負債表更新
         print("fedbs：Yahoo ^SOX 抓取失敗，沿用上次資料：", e)
         sox = (prev or {}).get("sox", [])
