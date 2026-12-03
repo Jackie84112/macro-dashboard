@@ -87,12 +87,12 @@ def fetch_day(ymd, last):
 
 
 FIN_DAILY = ROOT / "data" / "margin-tw-fin-daily.csv"
-SPREAD_WIN = 30   # 斜率差視窗：30 個交易日（使用者 2026-11-30 定案）
+SPREAD_WIN = 20   # 基準視窗：過去 20 個交易日均值（不含當天）（使用者 2026-12-03 改；原 30 日單點基準）
 
 
 def spread_series(dates, px, hist):
-    """融資成長 − 股價成長（%，滾動 SPREAD_WIN 個交易日）。融資餘額＝逐日補抓檔（fetch_fin_daily.py）＋維持率歷史（以後者為準）；
-    只在 0050 與融資餘額同日都有值的交易日上算，視窗起點與終點相隔超過 60 個日曆天（資料有缺口）就留空。"""
+    """融資成長 − 股價成長（%）：現值相對「過去 SPREAD_WIN 個交易日均值（不含當天）」的成長。融資餘額＝逐日補抓檔（fetch_fin_daily.py）＋維持率歷史（以後者為準）；
+    只在 0050 與融資餘額同日都有值的交易日上算，視窗最早一天到當天相隔超過 40 個日曆天（資料有缺口）就留空。"""
     fin = {}
     if FIN_DAILY.exists():
         with FIN_DAILY.open(encoding="utf-8", newline="") as f:
@@ -101,10 +101,13 @@ def spread_series(dates, px, hist):
     days = [d for d in dates if d in px and d in fin]
     out = {}
     for k in range(SPREAD_WIN, len(days)):
-        a, b = days[k - SPREAD_WIN], days[k]
-        if (dt.date.fromisoformat(b) - dt.date.fromisoformat(a)).days > 60:
+        win = days[k - SPREAD_WIN:k]          # t-20 … t-1，不含當天
+        b = days[k]
+        if (dt.date.fromisoformat(b) - dt.date.fromisoformat(win[0])).days > 40:
             continue
-        out[b] = round((fin[b] / fin[a] - px[b] / px[a]) * 100, 2)
+        fbar = sum(fin[d] for d in win) / SPREAD_WIN
+        pbar = sum(px[d] for d in win) / SPREAD_WIN
+        out[b] = round((fin[b] / fbar - px[b] / pbar) * 100, 2)
     return out
 
 

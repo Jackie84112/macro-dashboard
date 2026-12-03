@@ -102,7 +102,7 @@
       <button class="tog" data-s="fin" style="--dc:var(--mar)"><span class="dot"></span>融資餘額</button>
     </div>
     <div class="grp"><span class="lbl">下欄圖</span>
-      <button class="tog" data-s="spr" style="--dc:#7C3AED" title="融資成長 − 股價成長（近 30 個交易日）；點一下收合／展開"><span class="dot"></span>融資−股價成長差</button>
+      <button class="tog" data-s="spr" style="--dc:#7C3AED" title="融資成長 − 股價成長（現值 vs 過去 20 個交易日均值）；點一下收合／展開"><span class="dot"></span>融資−股價成長差</button>
     </div>
     <div class="grp"><span class="lbl">底色區間</span>
       <button class="tog" data-s="crash" style="--dc:#E8806F" title="大盤融資維持率低於 150%"><span class="dot"></span>股災級 &lt;150%</button>
@@ -198,7 +198,7 @@ function sprTitle(y, folded){
   ctx.fillText("融資成長 − 股價成長", 62, y);
   const w = ctx.measureText("融資成長 − 股價成長").width;
   ctx.font = "11px 'Noto Sans TC','Microsoft JhengHei',sans-serif"; ctx.fillStyle = "#8c959f";
-  ctx.fillText(`近 ${J.sprWin} 個交易日，%；紅＝融資比股價快，穿越 0 軸＝交叉` + (folded ? "（已折疊，點標題展開）" : ""), 62 + w + 8, y);
+  ctx.fillText(`現值 vs 過去 ${J.sprWin} 日均值，%；紅＝融資比股價快，穿越 0 軸＝交叉` + (folded ? "（已折疊，點標題展開）" : ""), 62 + w + 8, y);
 }
 function draw(){
   sprHit = null;
@@ -364,7 +364,7 @@ function renderTip(ev){
     html += `<div class="r"><i style="--dc:#D97706">維持率</i><b style="color:${r < BREAK ? "#FF9384" : "#F5C36B"}">${r.toFixed(2)}%${at}</b></div>`;
     html += `<div class="r"><i style="--dc:#8A9097">融資餘額</i><b>${comma(J.fin[k])} 億${at}</b></div>`;
   }
-  if(state.show.spr && J.spr && J.spr[hoverI] != null) html += `<div class="r"><i style="--dc:#7C3AED">差值（${J.sprWin}日）</i><b style="color:${J.spr[hoverI] > 0 ? "#FF9384" : "#7BD88F"}">${signed(J.spr[hoverI], 1, " 個百分點")}</b></div>`;
+  if(state.show.spr && J.spr && J.spr[hoverI] != null) html += `<div class="r"><i style="--dc:#7C3AED">差值（vs ${J.sprWin}日均）</i><b style="color:${J.spr[hoverI] > 0 ? "#FF9384" : "#7BD88F"}">${signed(J.spr[hoverI], 1, " 個百分點")}</b></div>`;
   tip.innerHTML = html; tip.style.display = "block";
   const r = cv.getBoundingClientRect(), mx = ev.clientX - r.left, bw = tip.offsetWidth;
   tip.style.left = Math.min(Math.max(mx - bw / 2, 8), cv.clientWidth - bw - 8) + "px";
