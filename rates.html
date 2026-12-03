@@ -382,6 +382,8 @@ footer a { color: inherit; }
     <div class="notes" data-notes="oasd"></div>
   </section>
 
+  <h2 class="sec">Fed 資產負債表<small>Fed 總資產、聯邦基金利率、SOX，週資料</small></h2>
+
   <section class="card" id="fedbs-card">
     <div class="card-head">
       <div>
@@ -406,10 +408,10 @@ footer a { color: inherit; }
     </div>
     <div class="tabs fedbs-regimes" role="group" aria-label="底色開關" id="fedbs-regimes">
       <span class="rg-lab">底色</span>
-      <button data-r="降息+擴表" aria-pressed="true"><i style="background:#1baf7a"></i>降息＋擴表</button>
-      <button data-r="升息+縮表" aria-pressed="true"><i style="background:#d6455d"></i>升息＋縮表</button>
-      <button data-r="降息+縮表" aria-pressed="true"><i style="background:#8e5bd0"></i>降息＋縮表</button>
-      <button data-r="升息+擴表" aria-pressed="true"><i style="background:#e0a800"></i>升息＋擴表</button>
+      <button data-r="降息+擴表" aria-pressed="false"><i style="background:#1baf7a"></i>降息＋擴表</button>
+      <button data-r="升息+縮表" aria-pressed="false"><i style="background:#d6455d"></i>升息＋縮表</button>
+      <button data-r="降息+縮表" aria-pressed="false"><i style="background:#8e5bd0"></i>降息＋縮表</button>
+      <button data-r="升息+擴表" aria-pressed="false"><i style="background:#e0a800"></i>升息＋擴表</button>
     </div>
     </div>
     <div class="chart tall" id="chart-fedbs" style="height:480px" role="img" aria-label="Fed 資產負債表與聯邦基金利率雙軸圖"></div>
@@ -1009,7 +1011,7 @@ const axFmt = (st, unit) => (v) => v.toFixed(st < 0.1 ? 2 : st < 1 ? (st % 0.5 =
 // 降息降到零利率下限（上緣 ≤ 0.25%）後利率沒得再降、只能持平，這種降息段延伸到下一次升息前；其餘利率持平期間不上色。
 // 擴／縮表看該段起訖 Fed 總資產淨變動，不到 ±1% 視為持平不上色。
 const FEDBS_REGIME_COLOR = { "降息+擴表": "#1baf7a", "降息+縮表": "#8e5bd0", "升息+縮表": "#d6455d", "升息+擴表": "#e0a800" };
-let fedbsOn = { "降息+擴表": true, "降息+縮表": true, "升息+縮表": true, "升息+擴表": true };
+let fedbsOn = { "降息+擴表": false, "降息+縮表": false, "升息+縮表": false, "升息+擴表": false };   // 預設不上底色
 function fedbsRegimes() {
   const U = FEDBS.ffr_upper, W = FEDBS.walcl, DAY = 864e5, TAIL = 42, TOL = 0.01, ZLB = 0.25;
   const ms = (d) => Date.parse(d), iso = (m) => new Date(m).toISOString().slice(0, 10);
