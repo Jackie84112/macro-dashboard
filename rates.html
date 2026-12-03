@@ -1080,20 +1080,20 @@ function renderFedbs() {
   if (on.walcl) {
     names.push("Fed 總資產");
     series.push({ name: "Fed 總資產", type: "line", yAxisIndex: idx.walcl, data: W, showSymbol: false,
-      lineStyle: { width: 2, color: c1 }, itemStyle: { color: c1 } });
+      lineStyle: { width: 2, color: c1 }, itemStyle: { color: c1 }, emphasis: { disabled: true } });
   }
   if (on.rate) {
     names.push("利率上緣", "利率下緣");
     series.push(
       { name: "利率上緣", type: "line", yAxisIndex: idx.rate, step: "end", data: U, showSymbol: false,
-        lineStyle: { width: 2, color: c2 }, itemStyle: { color: c2 } },
+        lineStyle: { width: 2, color: c2, emphasis: { disabled: true } }, itemStyle: { color: c2 }, emphasis: { disabled: true } },
       { name: "利率下緣", type: "line", yAxisIndex: idx.rate, step: "end", data: L, showSymbol: false,
-        lineStyle: { width: 1.5, color: c2, type: "dashed", opacity: 0.8 }, itemStyle: { color: c2 } });
+        lineStyle: { width: 1.5, color: c2, type: "dashed", opacity: 0.8 }, itemStyle: { color: c2 }, emphasis: { disabled: true } });
   }
   if (on.sox) {
     names.push("SOX 股價");
     series.push({ name: "SOX 股價", type: "line", yAxisIndex: idx.sox, data: SOX, showSymbol: false,
-      lineStyle: { width: 1.8, color: c3 }, itemStyle: { color: c3 } });
+      lineStyle: { width: 1.8, color: c3 }, itemStyle: { color: c3 }, emphasis: { disabled: true } });
   }
   charts.fedbs.setOption({
     animation: false,
@@ -1106,33 +1106,52 @@ function renderFedbs() {
       splitLine: { show: yearly, lineStyle: { color: grid, type: "dotted" } },
       axisLabel: { color: muted, hideOverlap: !yearly, formatter: { year: "{yyyy}", month: "{M}月", day: "" } } },
     yAxis: axes,
-    tooltip: { trigger: "axis", triggerOn: "none", axisPointer: { type: "line", lineStyle: { color: text2, width: 1 } },
-      backgroundColor: css("--surface"), borderColor: css("--border"), textStyle: { color: css("--text-primary"), fontSize: 13 },
-      formatter: (p) => {
-        if (!p.length) return "";
-        const d = p[0].axisValue != null ? p[0].axisValue : p[0].value[0];
-        const dd = typeof d === "number" ? new Date(d).toISOString().slice(0, 10) : String(d).slice(0, 10);
-        const rows = [fmtDay(dd)];
-        if (on.walcl) { const v = valAt(W, dd); if (v != null) rows.push(`<span style="color:${c1}">●</span> Fed 總資產 <b>${v.toFixed(3)} 兆</b>`); }
-        if (on.rate) rows.push(`<span style="color:${c2}">●</span> 聯邦基金利率 <b>${ffrAt(L, dd).toFixed(2)}–${ffrAt(U, dd).toFixed(2)}%</b>`);
-        if (on.sox) { const v = valAt(SOX, dd); if (v != null) rows.push(`<span style="color:${c3}">●</span> SOX <b>${Math.round(v).toLocaleString()}</b>`); }
-        const g = regimes.find(x => fedbsOn[x.key] && x.s <= dd && dd <= x.e);
-        if (g) rows.push(`<span style="color:${FEDBS_REGIME_COLOR[g.key]}">■</span> ${g.key.replace("+", "＋")}`);
-        return rows.join("<br>");
-      } },
+    tooltip: { trigger: "axis", triggerOn: "mousemove", showContent: false,
+      axisPointer: { type: "line", triggerEmphasis: false, lineStyle: { color: text2, width: 1, type: "dashed" } } },
+    axisPointer: { triggerEmphasis: false },
     series,
   }, true);
-  fedbsTip = false;   // 重畫後提示框已被清掉
+  // 點一下顯示的內容框（內容照舊：日期、總資產、利率、SOX、階段）
+  fedbsTipHtml = (dd) => {
+    const rows = [fmtDay(dd)];
+    if (on.walcl) { const v = valAt(W, dd); if (v != null) rows.push(`<span style="color:${c1}">●</span> Fed 總資產 <b>${v.toFixed(3)} 兆</b>`); }
+    if (on.rate) rows.push(`<span style="color:${c2}">●</span> 聯邦基金利率 <b>${ffrAt(L, dd).toFixed(2)}–${ffrAt(U, dd).toFixed(2)}%</b>`);
+    if (on.sox) { const v = valAt(SOX, dd); if (v != null) rows.push(`<span style="color:${c3}">●</span> SOX <b>${Math.round(v).toLocaleString()}</b>`); }
+    const g = regimes.find(x => fedbsOn[x.key] && x.s <= dd && dd <= x.e);
+    if (g) rows.push(`<span style="color:${FEDBS_REGIME_COLOR[g.key]}">■</span> ${g.key.replace("+", "＋")}`);
+    return rows.join("<br>");
+  };
+  hideFedbsPop();   // 重畫後舊的內容框作廢
 }
 
-// 浮標：點一下圖才出現，再點一下消失（不跟著滑鼠移動）
-let fedbsTip = false;
+// 滑鼠移上去：只有一條垂直虛線跟著走（echarts 的 axisPointer）。
+// 內容框：點一下圖才出現（固定在點的位置），再點一下消失。
+let fedbsTip = false, fedbsTipHtml = () => "";
+function hideFedbsPop() {
+  fedbsTip = false;
+  const pop = document.getElementById("fedbs-pop");
+  if (pop) pop.style.display = "none";
+}
 function bindFedbsTip() {
-  const c = charts.fedbs;
+  const c = charts.fedbs, box = c.getDom();
+  const pop = document.createElement("div");
+  pop.id = "fedbs-pop";
+  pop.style.cssText = "position:absolute;display:none;z-index:10;pointer-events:none;padding:8px 10px;border-radius:4px;" +
+    "font-size:13px;line-height:1.6;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.15);border:1px solid;";
+  box.appendChild(pop);
   c.getZr().on("click", (e) => {
+    if (fedbsTip) { hideFedbsPop(); return; }
     const pt = [e.offsetX, e.offsetY];
-    if (fedbsTip) { c.dispatchAction({ type: "hideTip" }); fedbsTip = false; }
-    else if (c.containPixel("grid", pt)) { c.dispatchAction({ type: "showTip", x: pt[0], y: pt[1] }); fedbsTip = true; }
+    if (!c.containPixel("grid", pt)) return;
+    const ms = c.convertFromPixel({ xAxisIndex: 0 }, pt[0]);
+    pop.style.background = css("--surface"); pop.style.borderColor = css("--border"); pop.style.color = css("--text-primary");
+    pop.innerHTML = fedbsTipHtml(new Date(ms).toISOString().slice(0, 10));
+    pop.style.display = "block";
+    let l = pt[0] + 14, tp = pt[1] + 14;
+    if (l + pop.offsetWidth > box.clientWidth) l = pt[0] - pop.offsetWidth - 14;
+    if (tp + pop.offsetHeight > box.clientHeight) tp = pt[1] - pop.offsetHeight - 14;
+    pop.style.left = Math.max(0, l) + "px"; pop.style.top = Math.max(0, tp) + "px";
+    fedbsTip = true;
   });
 }
 
