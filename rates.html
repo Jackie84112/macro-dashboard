@@ -376,6 +376,25 @@ footer a { color: inherit; }
     <div class="notes" data-notes="oasd"></div>
   </section>
 
+  <section class="card" id="fedbs-card">
+    <div class="card-head">
+      <div>
+        <h3>Fed 資產負債表 vs 聯邦基金利率</h3>
+        <p class="desc">左軸：Fed 總資產（兆美元，週資料）。右軸：聯邦基金利率目標區間（%，階梯：只有調整利率那天轉折）。</p>
+      </div>
+      <div class="stat" id="stat-fedbs"></div>
+    </div>
+    <div class="tabs" role="group" aria-label="時間範圍" id="fedbs-tabs">
+      <button data-y="10" aria-pressed="true">10Y</button>
+      <button data-y="5" aria-pressed="false">5Y</button>
+      <button data-y="3" aria-pressed="false">3Y</button>
+      <button data-y="2" aria-pressed="false">2Y</button>
+      <button data-y="1" aria-pressed="false">1Y</button>
+    </div>
+    <div class="chart tall" id="chart-fedbs" style="height:480px" role="img" aria-label="Fed 資產負債表與聯邦基金利率雙軸圖"></div>
+    <div class="notes" data-notes="fedbs"></div>
+  </section>
+
   <h2 class="sec">數據表</h2>
 
   <section class="card" id="table-card">
@@ -936,8 +955,94 @@ function applyRange() {
 
 function renderAll() {
   renderInfl(); renderFedview(); renderPath(); renderFwBars(); renderYields(); renderCurve();
-  renderOas(); renderOasd(); renderOil(); applyRange();
+  renderOas(); renderOasd(); renderOil(); renderFedbs(); applyRange();
 }
+
+// ---------- Fed 資產負債表 vs 聯邦基金利率（雙軸）----------
+let FEDBS = null, fedbsYears = 10;
+
+// 兩軸用同一個刻度數，格線才會對齊；在 4–8 格裡挑兩軸「留白最少」的組合，讓變動看得清楚
+function stepList() {
+  const out = [];
+  for (let k = -3; k <= 3; k++) for (const m of [1, 2, 2.5, 5]) out.push(m * Math.pow(10, k));
+  return out.sort((x, y) => x - y);
+}
+function fitAxes(l, r) {
+  const steps = stepList();
+  let best = null;
+  for (let n = 4; n <= 8; n++) {
+    const ax = [l, r].map(([lo, hi], i) => {
+      const pad = (hi - lo) * 0.06 || 0.1;
+      const a = i === 1 ? Math.max(0, lo - pad) : lo - pad, b = hi + pad;   // 利率不會低於 0，右軸不畫負數
+      const st = steps.find(s => s >= (b - a) / n && Math.floor(a / s) * s + s * n >= b) || steps[steps.length - 1];
+      return { st, min: Math.floor(a / st) * st, n };
+    });
+    const score = ax.reduce((s, x, i) => s + x.st * n / ([l, r][i][1] - [l, r][i][0] || 1), 0);
+    if (!best || score < best.score) best = { score, n, ax };
+  }
+  return best;
+}
+const axFmt = (st, unit) => (v) => v.toFixed(st < 0.1 ? 2 : st < 1 ? (st % 0.5 === 0 ? 1 : 2) : 0).replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, "") + unit;
+
+function renderFedbs() {
+  if (!FEDBS) return;
+  const W = FEDBS.walcl, U = FEDBS.ffr_upper, L = FEDBS.ffr_lower;
+  const last = W[W.length - 1][0];
+  const d0 = new Date(last); d0.setFullYear(d0.getFullYear() - fedbsYears);
+  const start = d0.toISOString().slice(0, 10);
+  const vis = W.filter(x => x[0] >= start).map(x => x[1]);
+  const rvals = [ffrAt(U, start), ffrAt(L, start), ...U.filter(x => x[0] >= start).map(x => x[1]), ...L.filter(x => x[0] >= start).map(x => x[1])];
+  const fit = fitAxes([Math.min(...vis), Math.max(...vis)], [Math.min(...rvals), Math.max(...rvals)]);
+  const [al, ar] = fit.ax;
+  const n = Math.max(al.n, ar.n);
+  const text2 = css("--text-secondary"), grid = css("--grid"), muted = css("--text-muted");
+  const c1 = css("--series-1"), c2 = css("--series-2");
+  const wp = { d: last, v: W[W.length - 1][1], pv: W[W.length - 2][1] }, pu = ffrAt(U, last), pl = ffrAt(L, last);
+  document.getElementById("stat-fedbs").innerHTML =
+    `<div class="value">${wp.v.toFixed(2)} 兆</div>${deltaHtml(wp.v, wp.pv, null, " 億", 0, 10000)}` +
+    `<div class="meta">Fed 總資產，${fmtDay(wp.d)}（較上週）｜利率 ${pl.toFixed(2)}–${pu.toFixed(2)}%</div>`;
+  const axis = (a, color, pos, fmt) => ({
+    type: "value", position: pos, min: a.min, max: a.min + a.st * n, interval: a.st,
+    axisLine: { show: true, lineStyle: { color } }, axisTick: { show: false },
+    axisLabel: { color, formatter: fmt },
+    splitLine: { show: pos === "left", lineStyle: { color: grid, width: 1 } },
+  });
+  charts.fedbs.setOption({
+    animation: false,
+    textStyle: { fontFamily: getComputedStyle(document.body).fontFamily },
+    grid: { left: 8, right: 8, top: 40, bottom: 28, containLabel: true },
+    legend: legend(),
+    xAxis: { type: "time", min: start, max: last,
+      axisLine: { lineStyle: { color: grid } }, axisTick: { show: false }, splitLine: { show: false },
+      axisLabel: { color: muted, hideOverlap: true, formatter: { year: "{yyyy}", month: "{M}月", day: "" } } },
+    yAxis: [
+      axis(al, c1, "left", axFmt(al.st, "")),
+      axis(ar, c2, "right", axFmt(ar.st, "%")),
+    ],
+    tooltip: { trigger: "axis", axisPointer: { type: "line", lineStyle: { color: text2, width: 1 } },
+      backgroundColor: css("--surface"), borderColor: css("--border"), textStyle: { color: css("--text-primary"), fontSize: 13 },
+      formatter: (p) => { const w = p.find(x => x.seriesName === "Fed 總資產"); if (!w) return "";
+        const d = w.value[0], dd = typeof d === "number" ? new Date(d).toISOString().slice(0, 10) : d;
+        return `${fmtDay(dd)}<br>${w.marker}Fed 總資產 <b>${w.value[1].toFixed(3)} 兆</b><br>` +
+          `<span style="color:${c2}">●</span> 聯邦基金利率 <b>${ffrAt(L, dd).toFixed(2)}–${ffrAt(U, dd).toFixed(2)}%</b>`; } },
+    series: [
+      { name: "Fed 總資產", type: "line", yAxisIndex: 0, data: W, showSymbol: false,
+        lineStyle: { width: 2, color: c1 }, itemStyle: { color: c1 } },
+      { name: "利率上緣", type: "line", yAxisIndex: 1, step: "end", data: U, showSymbol: false,
+        lineStyle: { width: 2, color: c2 }, itemStyle: { color: c2 } },
+      { name: "利率下緣", type: "line", yAxisIndex: 1, step: "end", data: L, showSymbol: false,
+        lineStyle: { width: 1.5, color: c2, type: "dashed", opacity: 0.8 }, itemStyle: { color: c2 } },
+    ],
+  }, true);
+}
+
+document.querySelectorAll("#fedbs-tabs button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    fedbsYears = Number(btn.dataset.y);
+    document.querySelectorAll("#fedbs-tabs button").forEach(b => b.setAttribute("aria-pressed", b === btn));
+    renderFedbs();
+  });
+});
 
 // ---------- 數據表 ----------
 let tableYear = null;
@@ -1090,9 +1195,11 @@ Promise.all([
   fetch("data/rates.json", { cache: "no-store" }).then(r => r.json()),
   fetch("data/rates-manual.json", { cache: "no-store" }).then(r => r.json()),
   fetch("data/calendar.json", { cache: "no-store" }).then(r => r.json()).catch(() => null),
+  fetch("data/fedbs.json", { cache: "no-store" }).then(r => r.json()).catch(() => null),
 ])
-  .then(([json, man, cal]) => {
+  .then(([json, man, cal, fedbs]) => {
     DATA = json;
+    FEDBS = fedbs;
     WEEK_AGO = weekAgoOf(DATA.updated);
     MAN = man;
     CAL = cal;
@@ -1101,7 +1208,7 @@ Promise.all([
     renderFedwatch();
     startFomcCountdown();
     renderNotes();
-    for (const k of ["infl", "fedview", "path", "fw0", "fw1", "yields", "curve", "oas", "oasd", "oil"].filter(k => document.getElementById("chart-" + k))) charts[k] = echarts.init(document.getElementById("chart-" + k));
+    for (const k of ["infl", "fedview", "path", "fw0", "fw1", "yields", "curve", "oas", "oasd", "oil", "fedbs"].filter(k => document.getElementById("chart-" + k))) charts[k] = echarts.init(document.getElementById("chart-" + k));
     renderAll();
     const t = new Date(DATA.updated.replace("Z", ":00Z"));
     document.getElementById("updated").textContent =

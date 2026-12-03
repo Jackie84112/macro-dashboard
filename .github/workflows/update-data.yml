@@ -25,6 +25,8 @@ jobs:
       - run: pip install pandas requests
       - run: python pipeline/labor.py
       - run: python pipeline/rates.py
+      - run: python pipeline/fedbs.py
+        continue-on-error: true   # FRED 失敗不擋其他頁更新
       - run: python pipeline/margin_tw.py
         continue-on-error: true   # 台股來源失敗不擋其他頁更新
       - run: python pipeline/putcall.py
