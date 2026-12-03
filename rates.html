@@ -384,7 +384,7 @@ footer a { color: inherit; }
     <div class="card-head">
       <div>
         <h3>Fed 資產負債表 vs 聯邦基金利率</h3>
-        <p class="desc">左軸：Fed 總資產（兆美元，週資料）。右軸：聯邦基金利率目標區間（%，階梯：只有調整利率那天轉折）。</p>
+        <p class="desc">左軸：Fed 總資產（兆美元，週資料）。右軸：聯邦基金利率目標區間上緣（%，階梯：只有調整利率那天轉折）。</p>
       </div>
       <div class="stat" id="stat-fedbs"></div>
     </div>
@@ -1044,7 +1044,7 @@ function renderFedbs() {
   const valAt = (s, d) => { let v = null; for (const x of s) { if (x[0] <= d) v = x[1]; else break; } return v; };
   // 開著的線才參與軸的縮放；刻度格數共用，格線才對齊
   const vis = (s) => s.filter(x => x[0] >= start).map(x => x[1]);
-  const rv = [ffrAt(U, start), ffrAt(L, start), ...vis(U), ...vis(L)];
+  const rv = [ffrAt(U, start), ...vis(U)];
   const items = [];
   if (on.walcl) items.push(["walcl", [Math.min(...vis(W)), Math.max(...vis(W))]]);
   if (on.rate) items.push(["rate", [Math.min(...rv), Math.max(...rv), true]]);
@@ -1083,12 +1083,10 @@ function renderFedbs() {
       lineStyle: { width: 2, color: c1 }, itemStyle: { color: c1 } });
   }
   if (on.rate) {
-    names.push("利率上緣", "利率下緣");
+    names.push("利率上緣");
     series.push(
       { name: "利率上緣", type: "line", yAxisIndex: idx.rate, step: "end", data: U, showSymbol: false,
-        lineStyle: { width: 2, color: c2 }, itemStyle: { color: c2 } },
-      { name: "利率下緣", type: "line", yAxisIndex: idx.rate, step: "end", data: L, showSymbol: false,
-        lineStyle: { width: 1.5, color: c2, type: "dashed", opacity: 0.8 }, itemStyle: { color: c2 } });
+        lineStyle: { width: 2, color: c2 }, itemStyle: { color: c2 } });
   }
   if (on.sox) {
     names.push("SOX 股價");
@@ -1126,7 +1124,7 @@ function renderFedbs() {
     const dd = localIso(ms), out = [];
     if (on.walcl) { const v = interp(W, ms); if (v != null) out.push({ ax: idx.walcl, v, c: c1 }); }
     if (on.rate) {
-      if (dd >= U[0][0]) out.push({ ax: idx.rate, v: ffrAt(U, dd), c: c2 }, { ax: idx.rate, v: ffrAt(L, dd), c: c2 });
+      if (dd >= U[0][0]) out.push({ ax: idx.rate, v: ffrAt(U, dd), c: c2 });
     }
     if (on.sox) { const v = interp(SOX, ms); if (v != null) out.push({ ax: idx.sox, v, c: c3 }); }
     return out;
