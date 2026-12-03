@@ -195,7 +195,9 @@ table.fwt tr.bx-bot td { --bb: var(--series-1); }
   color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); }
 .fed-points .when { margin-top: 8px; font-size: 13px; line-height: 1.55; color: var(--text-secondary); text-align: left; }
 @media (max-width: 760px) { .fed-points { grid-template-columns: 1fr; } }
-.fedbs-regimes { align-items: center; margin-top: 8px; }
+.fedbs-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 12px 0 0; }
+.fedbs-bar .tabs { margin: 0; gap: 5px; }
+.fedbs-regimes { align-items: center; }
 .fedbs-regimes .rg-lab { font-size: 12px; color: var(--text-secondary); }
 .fedbs-regimes button i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; opacity: .85; }
 .fedbs-regimes button i.ln { height: 2px; border-radius: 0; background: #1a9e94; vertical-align: 3px; }
@@ -388,6 +390,7 @@ footer a { color: inherit; }
       </div>
       <div class="stat" id="stat-fedbs"></div>
     </div>
+    <div class="fedbs-bar">
     <div class="tabs" role="group" aria-label="時間範圍" id="fedbs-tabs">
       <button data-y="1" aria-pressed="false">1Y</button>
       <button data-y="2" aria-pressed="false">2Y</button>
@@ -407,6 +410,7 @@ footer a { color: inherit; }
       <button data-r="升息+縮表" aria-pressed="true"><i style="background:#d6455d"></i>升息＋縮表</button>
       <button data-r="降息+縮表" aria-pressed="true"><i style="background:#8e5bd0"></i>降息＋縮表</button>
       <button data-r="升息+擴表" aria-pressed="true"><i style="background:#e0a800"></i>升息＋擴表</button>
+    </div>
     </div>
     <div class="chart tall" id="chart-fedbs" style="height:480px" role="img" aria-label="Fed 資產負債表與聯邦基金利率雙軸圖"></div>
     <div class="notes" data-notes="fedbs"></div>
