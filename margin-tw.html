@@ -57,7 +57,7 @@
   .note{font-size:12px;color:var(--muted);line-height:1.7;margin-top:8px;}
   .note.lead{font-size:14px;line-height:1.7;}
   .h-sub{font-size:13px;font-weight:400;color:var(--muted);margin-left:6px;}
-  .signals{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;line-height:1.5;}
+  .signals{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;line-height:1.5;}
   .signal{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;}
   .signal .lamp{flex:none;width:22px;height:22px;border-radius:50%;margin-top:2px;background:var(--lamp);box-shadow:0 0 0 4px var(--lamp-halo);animation:lamp-blink 2s ease-in-out infinite;}
   .signal.green{--lamp:#0ca30c;--lamp-halo:rgba(12,163,12,.16);}
@@ -74,6 +74,7 @@
   .signal .rule li{margin:1px 0;}
   .signal .rule i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;}
   .signal .rule .r{background:#d03b3b;} .signal .rule .y{background:#fab219;} .signal .rule .g{background:#0ca30c;}
+  @media (max-width:1000px){.signals{grid-template-columns:repeat(2,1fr);}}
   @media (max-width:720px){.signals{grid-template-columns:1fr;}}
   footer{font-size:11.5px;color:var(--muted);text-align:left;padding-left:4px;line-height:1.7;}
 </style>
@@ -88,7 +89,7 @@
     </div>
   </header>
 
-  <section class="signals" id="signals" aria-label="維持率、0050 與融資餘額現況"></section>
+  <section class="signals" id="signals" aria-label="維持率、融資vs股價成長、0050 與融資餘額現況"></section>
 
   <section class="card controls">
     <div class="grp"><span class="lbl">區間</span>
@@ -110,7 +111,7 @@
     </div>
   </section>
 
-  <section class="card chartbox">
+  <section class="card chartbox jump" id="t-chart">
     <canvas id="cv"></canvas>
     <div id="tip"></div>
   </section>
@@ -390,11 +391,17 @@ function renderCards(){
   // 雙向燈號：低側 <150 紅、150–160 黃；高側 >190 黃、>195 紅（使用者 2026-12-03 加，過熱警訊）
   const zone = L.r > HOT_R ? "hotR" : L.r > HOT_Y ? "hotY" : L.r >= NORMAL ? "ok" : L.r >= BREAK ? "mid" : "crash";
   const level = {hotR:"red", hotY:"yellow", ok:"green", mid:"yellow", crash:"red"}[zone];
+  // 第二燈（使用者 2026-12-03 加）：融資−股價成長差最新值，>0 紅燈、≤0 綠燈
+  let si = J.spr ? J.spr.length - 1 : -1; while(si >= 0 && J.spr[si] == null) si--;
+  const sv = si >= 0 ? J.spr[si] : null;
   const card = (cls, to, name, state, why, rule) => `<div class="signal ${cls}" data-to="${to}" role="link" tabindex="0" title="點擊跳到對應表格">${cls === "plain" ? "" : '<span class="lamp" aria-hidden="true"></span>'}<span><div class="name">${name}</div><div class="state">${state}</div><div class="why">${why}</div><ul class="rule">${rule}</ul></span></div>`;
   document.getElementById("signals").innerHTML =
     card(level, "t-zone", "大盤融資維持率", {hotR:"過熱", hotY:"偏熱", ok:"正常水位", mid:"中型修正", crash:"股災級修正"}[zone],
       `${L.r.toFixed(2)}%（${md(L.fDate)}）`,
       `<li><i class="r"></i>股災級修正 &lt; ${BREAK}%／過熱 &gt; ${HOT_R}%</li><li><i class="y"></i>中型修正 ${BREAK}–${NORMAL}%／偏熱 ${HOT_Y}–${HOT_R}%</li><li><i class="g"></i>正常水位 ${NORMAL}–${HOT_Y}%</li>`) +
+    card(sv == null ? "plain" : sv > 0 ? "red" : "green", "t-chart", "融資 vs 股價成長", sv == null ? "無資料" : sv > 0 ? "融資相對股價累積" : "融資相對股價退場",
+      sv == null ? "—" : `${signed(sv, 1, " 個百分點")}（${md(J.dates[si])}）`,
+      `<li><i class="r"></i>紅燈：差值 &gt; 0，融資成長快於 0050</li><li><i class="g"></i>綠燈：差值 ≤ 0，融資成長慢於 0050</li><li>現值 vs 過去 ${J.sprWin} 日均值，融資成長 − 0050 成長</li>`) +
     card("plain", "t-recent", "0050 股價", "位置，不判斷",
       `${L.p.toFixed(2)}（${md(L.pDate)}）｜距 ${md(J.peakDate)} 高點 ${signed(L.pFromPeak)}`,
       `<li>波段高點 ${L.pPeak.toFixed(2)}（${slash(J.peakDate)}，與大盤監控同）</li><li>高點後最低收盤 ${L.pLow.toFixed(2)}，距今 ${signed((L.p / L.pLow - 1) * 100)}</li>`) +
