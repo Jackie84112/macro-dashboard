@@ -386,16 +386,14 @@ document.querySelectorAll("button.tog").forEach(b => b.addEventListener("click",
 window.addEventListener("resize", () => { if(J) draw(); });
 
 function renderCards(){
-  const L = J.latest, gapTo = L.r - BREAK;
+  const L = J.latest;
   // 雙向燈號：低側 <150 紅、150–160 黃；高側 >190 黃、>195 紅（使用者 2026-12-03 加，過熱警訊）
   const zone = L.r > HOT_R ? "hotR" : L.r > HOT_Y ? "hotY" : L.r >= NORMAL ? "ok" : L.r >= BREAK ? "mid" : "crash";
   const level = {hotR:"red", hotY:"yellow", ok:"green", mid:"yellow", crash:"red"}[zone];
-  const gapTxt = zone === "hotR" || zone === "hotY" ? `高於 ${HOT_Y}% 達 ${(L.r - HOT_Y).toFixed(2)} 點`
-    : gapTo >= 0 ? `距 ${BREAK}% 尚有 ${gapTo.toFixed(2)} 點｜距 ${HOT_Y}% 尚差 ${(HOT_Y - L.r).toFixed(2)} 點` : `低於 ${BREAK}% 達 ${(-gapTo).toFixed(2)} 點`;
   const card = (cls, to, name, state, why, rule) => `<div class="signal ${cls}" data-to="${to}" role="link" tabindex="0" title="點擊跳到對應表格">${cls === "plain" ? "" : '<span class="lamp" aria-hidden="true"></span>'}<span><div class="name">${name}</div><div class="state">${state}</div><div class="why">${why}</div><ul class="rule">${rule}</ul></span></div>`;
   document.getElementById("signals").innerHTML =
     card(level, "t-zone", "大盤融資維持率", {hotR:"過熱", hotY:"偏熱", ok:"正常水位", mid:"中型修正", crash:"股災級修正"}[zone],
-      `${L.r.toFixed(2)}%（${md(L.fDate)}）｜${gapTxt}`,
+      `${L.r.toFixed(2)}%（${md(L.fDate)}）`,
       `<li><i class="r"></i>股災級修正 &lt; ${BREAK}%／過熱 &gt; ${HOT_R}%</li><li><i class="y"></i>中型修正 ${BREAK}–${NORMAL}%／偏熱 ${HOT_Y}–${HOT_R}%</li><li><i class="g"></i>正常水位 ${NORMAL}–${HOT_Y}%</li>`) +
     card("plain", "t-recent", "0050 股價", "位置，不判斷",
       `${L.p.toFixed(2)}（${md(L.pDate)}）｜距 ${md(J.peakDate)} 高點 ${signed(L.pFromPeak)}`,
