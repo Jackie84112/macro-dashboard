@@ -1106,7 +1106,7 @@ function renderFedbs() {
       splitLine: { show: yearly, lineStyle: { color: grid, type: "dotted" } },
       axisLabel: { color: muted, hideOverlap: !yearly, formatter: { year: "{yyyy}", month: "{M}月", day: "" } } },
     yAxis: axes,
-    tooltip: { trigger: "axis", axisPointer: { type: "line", lineStyle: { color: text2, width: 1 } },
+    tooltip: { trigger: "axis", triggerOn: "none", axisPointer: { type: "line", lineStyle: { color: text2, width: 1 } },
       backgroundColor: css("--surface"), borderColor: css("--border"), textStyle: { color: css("--text-primary"), fontSize: 13 },
       formatter: (p) => {
         if (!p.length) return "";
@@ -1122,7 +1122,29 @@ function renderFedbs() {
       } },
     series,
   }, true);
+  fedbsTip = false;   // 重畫後提示框已被清掉
 }
+
+// 浮標：點一下圖才出現，再點一下消失（不跟著滑鼠移動）
+let fedbsTip = false;
+function bindFedbsTip() {
+  const c = charts.fedbs;
+  c.getZr().on("click", (e) => {
+    const pt = [e.offsetX, e.offsetY];
+    if (fedbsTip) { c.dispatchAction({ type: "hideTip" }); fedbsTip = false; }
+    else if (c.containPixel("grid", pt)) { c.dispatchAction({ type: "showTip", x: pt[0], y: pt[1] }); fedbsTip = true; }
+  });
+}
+
+// 底色四顆開關（各自獨立）
+document.querySelectorAll("#fedbs-regimes button[data-r]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const k = btn.dataset.r;
+    fedbsOn[k] = !fedbsOn[k];
+    btn.setAttribute("aria-pressed", String(fedbsOn[k]));
+    renderFedbs();
+  });
+});
 
 document.querySelectorAll("#fedbs-lines button").forEach(btn => {
   btn.addEventListener("click", () => {
@@ -1306,6 +1328,7 @@ Promise.all([
     startFomcCountdown();
     renderNotes();
     for (const k of ["infl", "fedview", "path", "fw0", "fw1", "yields", "curve", "oas", "oasd", "oil", "fedbs"].filter(k => document.getElementById("chart-" + k))) charts[k] = echarts.init(document.getElementById("chart-" + k));
+    bindFedbsTip();
     renderAll();
     const t = new Date(DATA.updated.replace("Z", ":00Z"));
     document.getElementById("updated").textContent =
