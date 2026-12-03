@@ -1107,7 +1107,8 @@ function renderFedbs() {
       axisLabel: { color: muted, hideOverlap: !yearly, formatter: { year: "{yyyy}", month: "{M}月", day: "" } } },
     yAxis: axes,
     tooltip: { trigger: "axis", triggerOn: "mousemove", showContent: false,
-      axisPointer: { type: "line", lineStyle: { color: text2, width: 1, type: "dashed" } } },
+      axisPointer: { type: "line", triggerEmphasis: false, lineStyle: { color: text2, width: 1, type: "dashed" } } },
+    axisPointer: { triggerEmphasis: false },
     series,
   }, true);
   // 點一下顯示的內容框（內容照舊：日期、總資產、利率、SOX、階段）
@@ -1120,12 +1121,50 @@ function renderFedbs() {
     if (g) rows.push(`<span style="color:${FEDBS_REGIME_COLOR[g.key]}">■</span> ${g.key.replace("+", "＋")}`);
     return rows.join("<br>");
   };
+  // 滑鼠所在日期（時間軸毫秒）→ 每條開著的線一個圓點的 y 值；折線取線性內插，階梯取當天生效值
+  fedbsDotInfo = (ms) => {
+    const dd = localIso(ms), out = [];
+    if (on.walcl) { const v = interp(W, ms); if (v != null) out.push({ ax: idx.walcl, v, c: c1 }); }
+    if (on.rate) {
+      if (dd >= U[0][0]) out.push({ ax: idx.rate, v: ffrAt(U, dd), c: c2 }, { ax: idx.rate, v: ffrAt(L, dd), c: c2 });
+    }
+    if (on.sox) { const v = interp(SOX, ms); if (v != null) out.push({ ax: idx.sox, v, c: c3 }); }
+    return out;
+  };
   hideFedbsPop();   // 重畫後舊的內容框作廢
+  clearFedbsDots();
 }
 
 // 滑鼠移上去：只有一條垂直虛線跟著走（echarts 的 axisPointer）。
 // 內容框：點一下圖才出現（固定在點的位置），再點一下消失。
-let fedbsTip = false, fedbsTipHtml = () => "";
+let fedbsTip = false, fedbsTipHtml = () => "", fedbsDotInfo = () => [], fedbsDots = [];
+// echarts 時間軸把 "YYYY-MM-DD" 當本地時間，這裡的日期與毫秒互轉也用本地時間，台灣時區才不會差一天
+const parseLocal = (s) => new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)).getTime();
+const localIso = (ms) => { const d = new Date(ms); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+function interp(s, ms) {
+  if (!s.length || ms < parseLocal(s[0][0]) || ms > parseLocal(s[s.length - 1][0])) return null;
+  for (let i = 1; i < s.length; i++) {
+    const t1 = parseLocal(s[i][0]);
+    if (ms <= t1) { const t0 = parseLocal(s[i - 1][0]); return t1 === t0 ? s[i][1] : s[i - 1][1] + (s[i][1] - s[i - 1][1]) * (ms - t0) / (t1 - t0); }
+  }
+  return s[s.length - 1][1];
+}
+function clearFedbsDots() {
+  if (!charts.fedbs) return;
+  const zr = charts.fedbs.getZr();
+  fedbsDots.forEach(el => zr.remove(el));
+  fedbsDots = [];
+}
+function drawFedbsDots(ms) {
+  clearFedbsDots();
+  const c = charts.fedbs, zr = c.getZr(), fill = css("--surface");
+  fedbsDotInfo(ms).forEach(d => {
+    const pt = c.convertToPixel({ xAxisIndex: 0, yAxisIndex: d.ax }, [ms, d.v]);
+    if (!pt || isNaN(pt[0]) || isNaN(pt[1])) return;
+    const el = new echarts.graphic.Circle({ shape: { cx: pt[0], cy: pt[1], r: 4.5 }, style: { fill, stroke: d.c, lineWidth: 2 }, silent: true, z: 100 });
+    zr.add(el); fedbsDots.push(el);
+  });
+}
 function hideFedbsPop() {
   fedbsTip = false;
   const pop = document.getElementById("fedbs-pop");
@@ -1138,13 +1177,18 @@ function bindFedbsTip() {
   pop.style.cssText = "position:absolute;display:none;z-index:10;pointer-events:none;padding:8px 10px;border-radius:4px;" +
     "font-size:13px;line-height:1.6;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.15);border:1px solid;";
   box.appendChild(pop);
+  c.getZr().on("mousemove", (e) => {
+    const pt = [e.offsetX, e.offsetY];
+    if (c.containPixel("grid", pt)) drawFedbsDots(c.convertFromPixel({ xAxisIndex: 0 }, pt[0])); else clearFedbsDots();
+  });
+  c.getZr().on("globalout", clearFedbsDots);
   c.getZr().on("click", (e) => {
     if (fedbsTip) { hideFedbsPop(); return; }
     const pt = [e.offsetX, e.offsetY];
     if (!c.containPixel("grid", pt)) return;
     const ms = c.convertFromPixel({ xAxisIndex: 0 }, pt[0]);
     pop.style.background = css("--surface"); pop.style.borderColor = css("--border"); pop.style.color = css("--text-primary");
-    pop.innerHTML = fedbsTipHtml(new Date(ms).toISOString().slice(0, 10));
+    pop.innerHTML = fedbsTipHtml(localIso(ms));
     pop.style.display = "block";
     let l = pt[0] + 14, tp = pt[1] + 14;
     if (l + pop.offsetWidth > box.clientWidth) l = pt[0] - pop.offsetWidth - 14;
