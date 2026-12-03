@@ -198,6 +198,7 @@ table.fwt tr.bx-bot td { --bb: var(--series-1); }
 .fedbs-regimes { align-items: center; margin-top: 8px; }
 .fedbs-regimes .rg-lab { font-size: 12px; color: var(--text-secondary); }
 .fedbs-regimes button i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; opacity: .85; }
+.fedbs-regimes button i.ln { height: 2px; border-radius: 0; background: var(--text-secondary); vertical-align: 3px; }
 .notes { margin: 8px 0 12px; font-size: 12px; color: var(--text-secondary); }
 .notes p { margin: 2px 0; }
 footer { color: var(--text-muted); font-size: 12px; margin-top: 24px; }
@@ -388,18 +389,20 @@ footer a { color: inherit; }
       <div class="stat" id="stat-fedbs"></div>
     </div>
     <div class="tabs" role="group" aria-label="時間範圍" id="fedbs-tabs">
-      <button data-y="10" aria-pressed="true">10Y</button>
-      <button data-y="5" aria-pressed="false">5Y</button>
-      <button data-y="3" aria-pressed="false">3Y</button>
-      <button data-y="2" aria-pressed="false">2Y</button>
       <button data-y="1" aria-pressed="false">1Y</button>
+      <button data-y="2" aria-pressed="false">2Y</button>
+      <button data-y="3" aria-pressed="false">3Y</button>
+      <button data-y="5" aria-pressed="false">5Y</button>
+      <button data-y="10" aria-pressed="true">10Y</button>
     </div>
     <div class="tabs fedbs-regimes" role="group" aria-label="底色開關" id="fedbs-regimes">
       <span class="rg-lab">底色</span>
       <button data-r="降息+擴表" aria-pressed="true"><i style="background:#1baf7a"></i>降息＋擴表</button>
-      <button data-r="降息+縮表" aria-pressed="true"><i style="background:#8e5bd0"></i>降息＋縮表</button>
       <button data-r="升息+縮表" aria-pressed="true"><i style="background:#d6455d"></i>升息＋縮表</button>
+      <button data-r="降息+縮表" aria-pressed="true"><i style="background:#8e5bd0"></i>降息＋縮表</button>
       <button data-r="升息+擴表" aria-pressed="true"><i style="background:#e0a800"></i>升息＋擴表</button>
+      <span class="rg-lab" style="margin-left:14px">疊圖</span>
+      <button id="fedbs-sox" aria-pressed="false"><i class="ln"></i>SOX 股價</button>
     </div>
     <div class="chart tall" id="chart-fedbs" style="height:480px" role="img" aria-label="Fed 資產負債表與聯邦基金利率雙軸圖"></div>
     <div class="notes" data-notes="fedbs"></div>
@@ -969,7 +972,7 @@ function renderAll() {
 }
 
 // ---------- Fed 資產負債表 vs 聯邦基金利率（雙軸）----------
-let FEDBS = null, fedbsYears = 10;
+let FEDBS = null, fedbsYears = 10, fedbsSox = false;
 
 // 兩軸用同一個刻度數，格線才會對齊；在 4–8 格裡挑兩軸「留白最少」的組合，讓變動看得清楚
 function stepList() {
@@ -977,17 +980,17 @@ function stepList() {
   for (let k = -3; k <= 3; k++) for (const m of [1, 2, 2.5, 5]) out.push(m * Math.pow(10, k));
   return out.sort((x, y) => x - y);
 }
-function fitAxes(l, r) {
+function fitAxes(list) {   // list: [[lo, hi, 不畫負數?], ...]
   const steps = stepList();
   let best = null;
   for (let n = 4; n <= 8; n++) {
-    const ax = [l, r].map(([lo, hi], i) => {
+    const ax = list.map(([lo, hi, floor0]) => {
       const pad = (hi - lo) * 0.06 || 0.1;
-      const a = i === 1 ? Math.max(0, lo - pad) : lo - pad, b = hi + pad;   // 利率不會低於 0，右軸不畫負數
+      const a = floor0 ? Math.max(0, lo - pad) : lo - pad, b = hi + pad;
       const st = steps.find(s => s >= (b - a) / n && Math.floor(a / s) * s + s * n >= b) || steps[steps.length - 1];
       return { st, min: Math.floor(a / st) * st, n };
     });
-    const score = ax.reduce((s, x, i) => s + x.st * n / ([l, r][i][1] - [l, r][i][0] || 1), 0);
+    const score = ax.reduce((s, x, i) => s + x.st * n / (list[i][1] - list[i][0] || 1), 0);
     if (!best || score < best.score) best = { score, n, ax };
   }
   return best;
@@ -1031,19 +1034,22 @@ function renderFedbs() {
   const start = d0.toISOString().slice(0, 10);
   const vis = W.filter(x => x[0] >= start).map(x => x[1]);
   const rvals = [ffrAt(U, start), ffrAt(L, start), ...U.filter(x => x[0] >= start).map(x => x[1]), ...L.filter(x => x[0] >= start).map(x => x[1])];
-  const fit = fitAxes([Math.min(...vis), Math.max(...vis)], [Math.min(...rvals), Math.max(...rvals)]);
-  const [al, ar] = fit.ax;
-  const n = Math.max(al.n, ar.n);
+  const SOX = FEDBS.sox || [];
+  const sv = fedbsSox ? SOX.filter(x => x[0] >= start).map(x => x[1]) : [];
+  const fit = fitAxes([[Math.min(...vis), Math.max(...vis)], [Math.min(...rvals), Math.max(...rvals), true],
+    ...(sv.length ? [[Math.min(...sv), Math.max(...sv), true]] : [])]);
+  const [al, ar, as] = fit.ax;
+  const n = fit.n;
   const text2 = css("--text-secondary"), grid = css("--grid"), muted = css("--text-muted");
-  const c1 = css("--series-1"), c2 = css("--series-2");
+  const c1 = css("--series-1"), c2 = css("--series-2"), c3 = css("--text-secondary");
   const regimes = fedbsRegimes();
   const yearly = fedbsYears >= 3;   // 3 年以上：每一年都標出來
   const wp = { d: last, v: W[W.length - 1][1], pv: W[W.length - 2][1] }, pu = ffrAt(U, last), pl = ffrAt(L, last);
   document.getElementById("stat-fedbs").innerHTML =
     `<div class="value">${wp.v.toFixed(2)} 兆</div>${deltaHtml(wp.v, wp.pv, null, " 億", 0, 10000)}` +
     `<div class="meta">Fed 總資產，${fmtDay(wp.d)}（較上週）｜利率 ${pl.toFixed(2)}–${pu.toFixed(2)}%</div>`;
-  const axis = (a, color, pos, fmt) => ({
-    type: "value", position: pos, min: a.min, max: a.min + a.st * n, interval: a.st,
+  const axis = (a, color, pos, fmt, offset) => ({
+    type: "value", position: pos, offset: offset || 0, min: a.min, max: a.min + a.st * n, interval: a.st,
     axisLine: { show: true, lineStyle: { color } }, axisTick: { show: false },
     axisLabel: { color, formatter: fmt },
     splitLine: { show: pos === "left", lineStyle: { color: grid, width: 1 } },
@@ -1051,7 +1057,7 @@ function renderFedbs() {
   charts.fedbs.setOption({
     animation: false,
     textStyle: { fontFamily: getComputedStyle(document.body).fontFamily },
-    grid: { left: 8, right: 8, top: 40, bottom: 28, containLabel: true },
+    grid: { left: 8, right: sv.length ? 64 : 8, top: 40, bottom: 28, containLabel: true },
     legend: legend(),
     xAxis: { type: "time", min: start, max: last,
       ...(yearly ? { minInterval: 365 * 864e5, maxInterval: 366 * 864e5 } : {}),
@@ -1061,6 +1067,7 @@ function renderFedbs() {
     yAxis: [
       axis(al, c1, "left", axFmt(al.st, "")),
       axis(ar, c2, "right", axFmt(ar.st, "%")),
+      ...(sv.length ? [axis(as, c3, "right", axFmt(as.st, ""), 58)] : []),
     ],
     tooltip: { trigger: "axis", axisPointer: { type: "line", lineStyle: { color: text2, width: 1 } },
       backgroundColor: css("--surface"), borderColor: css("--border"), textStyle: { color: css("--text-primary"), fontSize: 13 },
@@ -1068,6 +1075,8 @@ function renderFedbs() {
         const d = w.value[0], dd = typeof d === "number" ? new Date(d).toISOString().slice(0, 10) : d;
         return `${fmtDay(dd)}<br>${w.marker}Fed 總資產 <b>${w.value[1].toFixed(3)} 兆</b><br>` +
           `<span style="color:${c2}">●</span> 聯邦基金利率 <b>${ffrAt(L, dd).toFixed(2)}–${ffrAt(U, dd).toFixed(2)}%</b>` +
+          (sv.length ? (() => { let s = null; for (const x of SOX) { if (x[0] <= dd) s = x; else break; }
+            return s ? `<br><span style="color:${c3}">●</span> SOX <b>${Math.round(s[1]).toLocaleString()}</b>` : ""; })() : "") +
           (() => { const g = regimes.find(x => x.s <= dd && dd <= x.e);
             return g ? `<br><span style="color:${FEDBS_REGIME_COLOR[g.key]}">■</span> ${g.key.replace("+", "＋")}` : ""; })(); } },
     series: [
@@ -1079,17 +1088,25 @@ function renderFedbs() {
         lineStyle: { width: 2, color: c2 }, itemStyle: { color: c2 } },
       { name: "利率下緣", type: "line", yAxisIndex: 1, step: "end", data: L, showSymbol: false,
         lineStyle: { width: 1.5, color: c2, type: "dashed", opacity: 0.8 }, itemStyle: { color: c2 } },
+      ...(sv.length ? [{ name: "SOX 股價", type: "line", yAxisIndex: 2, data: SOX, showSymbol: false,
+        lineStyle: { width: 1.5, color: c3 }, itemStyle: { color: c3 } }] : []),
     ],
   }, true);
 }
 
-document.querySelectorAll("#fedbs-regimes button").forEach(btn => {
+document.querySelectorAll("#fedbs-regimes button[data-r]").forEach(btn => {
   btn.addEventListener("click", () => {
     const k = btn.dataset.r;
     fedbsOn[k] = !fedbsOn[k];
     btn.setAttribute("aria-pressed", String(fedbsOn[k]));
     renderFedbs();
   });
+});
+
+document.getElementById("fedbs-sox").addEventListener("click", (e) => {
+  fedbsSox = !fedbsSox;
+  e.currentTarget.setAttribute("aria-pressed", String(fedbsSox));
+  renderFedbs();
 });
 
 document.querySelectorAll("#fedbs-tabs button").forEach(btn => {
