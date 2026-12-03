@@ -195,6 +195,9 @@ table.fwt tr.bx-bot td { --bb: var(--series-1); }
   color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); }
 .fed-points .when { margin-top: 8px; font-size: 13px; line-height: 1.55; color: var(--text-secondary); text-align: left; }
 @media (max-width: 760px) { .fed-points { grid-template-columns: 1fr; } }
+.fedbs-regimes { align-items: center; margin-top: 8px; }
+.fedbs-regimes .rg-lab { font-size: 12px; color: var(--text-secondary); }
+.fedbs-regimes button i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; opacity: .85; }
 .notes { margin: 8px 0 12px; font-size: 12px; color: var(--text-secondary); }
 .notes p { margin: 2px 0; }
 footer { color: var(--text-muted); font-size: 12px; margin-top: 24px; }
@@ -390,6 +393,13 @@ footer a { color: inherit; }
       <button data-y="3" aria-pressed="false">3Y</button>
       <button data-y="2" aria-pressed="false">2Y</button>
       <button data-y="1" aria-pressed="false">1Y</button>
+    </div>
+    <div class="tabs fedbs-regimes" role="group" aria-label="底色開關" id="fedbs-regimes">
+      <span class="rg-lab">底色</span>
+      <button data-r="降息+擴表" aria-pressed="true"><i style="background:#1baf7a"></i>降息＋擴表</button>
+      <button data-r="降息+縮表" aria-pressed="true"><i style="background:#8e5bd0"></i>降息＋縮表</button>
+      <button data-r="升息+縮表" aria-pressed="true"><i style="background:#d6455d"></i>升息＋縮表</button>
+      <button data-r="升息+擴表" aria-pressed="true"><i style="background:#e0a800"></i>升息＋擴表</button>
     </div>
     <div class="chart tall" id="chart-fedbs" style="height:480px" role="img" aria-label="Fed 資產負債表與聯邦基金利率雙軸圖"></div>
     <div class="notes" data-notes="fedbs"></div>
@@ -984,6 +994,30 @@ function fitAxes(l, r) {
 }
 const axFmt = (st, unit) => (v) => v.toFixed(st < 0.1 ? 2 : st < 1 ? (st % 0.5 === 0 ? 1 : 2) : 0).replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, "") + unit;
 
+// 升降息 × 擴縮表四種階段：連續同方向調整（間隔 ≤ 6 個月）併成一段，從第一次調整到最後一次調整後 6 週；
+// 擴／縮表看該段起訖 Fed 總資產淨變動，不到 ±1% 視為持平不上色；利率持平期間本來就不上色。
+const FEDBS_REGIME_COLOR = { "降息+擴表": "#1baf7a", "降息+縮表": "#8e5bd0", "升息+縮表": "#d6455d", "升息+擴表": "#e0a800" };
+let fedbsOn = { "降息+擴表": true, "降息+縮表": true, "升息+縮表": true, "升息+擴表": true };
+function fedbsRegimes() {
+  const U = FEDBS.ffr_upper, W = FEDBS.walcl, DAY = 864e5, GAP = 183, TAIL = 42, TOL = 0.01;
+  const ms = (d) => Date.parse(d), iso = (m) => new Date(m).toISOString().slice(0, 10);
+  const runs = [];
+  for (let i = 1; i < U.length; i++) {
+    if (U[i][1] === U[i - 1][1]) continue;
+    const dir = U[i][1] > U[i - 1][1] ? 1 : -1, d = ms(U[i][0]), r = runs[runs.length - 1];
+    if (r && r.dir === dir && (d - r.last) / DAY <= GAP) r.last = d; else runs.push({ dir, first: d, last: d });
+  }
+  const lastD = ms(W[W.length - 1][0]);
+  const walAt = (m) => { let v = W[0][1]; for (const [d, x] of W) { if (ms(d) <= m) v = x; else break; } return v; };
+  const out = [];
+  for (const r of runs) {
+    const s = r.first, e = Math.min(r.last + TAIL * DAY, lastD), a = walAt(s), b = walAt(e), ch = b / a - 1;
+    if (Math.abs(ch) < TOL) continue;
+    out.push({ key: (r.dir > 0 ? "升息" : "降息") + "+" + (ch > 0 ? "擴表" : "縮表"), s: iso(s), e: iso(e), ch });
+  }
+  return out;
+}
+
 function renderFedbs() {
   if (!FEDBS) return;
   const W = FEDBS.walcl, U = FEDBS.ffr_upper, L = FEDBS.ffr_lower;
@@ -997,6 +1031,8 @@ function renderFedbs() {
   const n = Math.max(al.n, ar.n);
   const text2 = css("--text-secondary"), grid = css("--grid"), muted = css("--text-muted");
   const c1 = css("--series-1"), c2 = css("--series-2");
+  const regimes = fedbsRegimes();
+  const yearly = fedbsYears >= 3;   // 3 年以上：每一年都標出來
   const wp = { d: last, v: W[W.length - 1][1], pv: W[W.length - 2][1] }, pu = ffrAt(U, last), pl = ffrAt(L, last);
   document.getElementById("stat-fedbs").innerHTML =
     `<div class="value">${wp.v.toFixed(2)} 兆</div>${deltaHtml(wp.v, wp.pv, null, " 億", 0, 10000)}` +
@@ -1013,8 +1049,10 @@ function renderFedbs() {
     grid: { left: 8, right: 8, top: 40, bottom: 28, containLabel: true },
     legend: legend(),
     xAxis: { type: "time", min: start, max: last,
-      axisLine: { lineStyle: { color: grid } }, axisTick: { show: false }, splitLine: { show: false },
-      axisLabel: { color: muted, hideOverlap: true, formatter: { year: "{yyyy}", month: "{M}月", day: "" } } },
+      ...(yearly ? { minInterval: 365 * 864e5, maxInterval: 366 * 864e5 } : {}),
+      axisLine: { lineStyle: { color: grid } }, axisTick: { show: false },
+      splitLine: { show: yearly, lineStyle: { color: grid, type: "dotted" } },
+      axisLabel: { color: muted, hideOverlap: !yearly, formatter: { year: "{yyyy}", month: "{M}月", day: "" } } },
     yAxis: [
       axis(al, c1, "left", axFmt(al.st, "")),
       axis(ar, c2, "right", axFmt(ar.st, "%")),
@@ -1024,10 +1062,14 @@ function renderFedbs() {
       formatter: (p) => { const w = p.find(x => x.seriesName === "Fed 總資產"); if (!w) return "";
         const d = w.value[0], dd = typeof d === "number" ? new Date(d).toISOString().slice(0, 10) : d;
         return `${fmtDay(dd)}<br>${w.marker}Fed 總資產 <b>${w.value[1].toFixed(3)} 兆</b><br>` +
-          `<span style="color:${c2}">●</span> 聯邦基金利率 <b>${ffrAt(L, dd).toFixed(2)}–${ffrAt(U, dd).toFixed(2)}%</b>`; } },
+          `<span style="color:${c2}">●</span> 聯邦基金利率 <b>${ffrAt(L, dd).toFixed(2)}–${ffrAt(U, dd).toFixed(2)}%</b>` +
+          (() => { const g = regimes.find(x => x.s <= dd && dd <= x.e);
+            return g ? `<br><span style="color:${FEDBS_REGIME_COLOR[g.key]}">■</span> ${g.key.replace("+", "＋")}` : ""; })(); } },
     series: [
       { name: "Fed 總資產", type: "line", yAxisIndex: 0, data: W, showSymbol: false,
-        lineStyle: { width: 2, color: c1 }, itemStyle: { color: c1 } },
+        lineStyle: { width: 2, color: c1 }, itemStyle: { color: c1 },
+        markArea: { silent: true, data: regimes.filter(g => fedbsOn[g.key]).map(g =>
+          [{ xAxis: g.s, itemStyle: { color: FEDBS_REGIME_COLOR[g.key], opacity: 0.16 } }, { xAxis: g.e }]) } },
       { name: "利率上緣", type: "line", yAxisIndex: 1, step: "end", data: U, showSymbol: false,
         lineStyle: { width: 2, color: c2 }, itemStyle: { color: c2 } },
       { name: "利率下緣", type: "line", yAxisIndex: 1, step: "end", data: L, showSymbol: false,
@@ -1035,6 +1077,15 @@ function renderFedbs() {
     ],
   }, true);
 }
+
+document.querySelectorAll("#fedbs-regimes button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const k = btn.dataset.r;
+    fedbsOn[k] = !fedbsOn[k];
+    btn.setAttribute("aria-pressed", String(fedbsOn[k]));
+    renderFedbs();
+  });
+});
 
 document.querySelectorAll("#fedbs-tabs button").forEach(btn => {
   btn.addEventListener("click", () => {
