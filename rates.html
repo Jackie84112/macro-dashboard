@@ -994,20 +994,20 @@ function fitAxes(l, r) {
 }
 const axFmt = (st, unit) => (v) => v.toFixed(st < 0.1 ? 2 : st < 1 ? (st % 0.5 === 0 ? 1 : 2) : 0).replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, "") + unit;
 
-// 升降息 × 擴縮表四種階段：連續同方向調整（間隔 ≤ 6 個月）併成一段，從第一次調整到最後一次調整後 6 週；
+// 升降息 × 擴縮表四種階段：同方向的調整只要中間沒有反向調整（暫停也算同一段）就併成一個循環，從第一次調整到最後一次調整（只調整一次的段落顯示 6 週）；
 // 降息降到零利率下限（上緣 ≤ 0.25%）後利率沒得再降、只能持平，這種降息段延伸到下一次升息前；其餘利率持平期間不上色。
 // 擴／縮表看該段起訖 Fed 總資產淨變動，不到 ±1% 視為持平不上色。
 const FEDBS_REGIME_COLOR = { "降息+擴表": "#1baf7a", "降息+縮表": "#8e5bd0", "升息+縮表": "#d6455d", "升息+擴表": "#e0a800" };
 let fedbsOn = { "降息+擴表": true, "降息+縮表": true, "升息+縮表": true, "升息+擴表": true };
 function fedbsRegimes() {
-  const U = FEDBS.ffr_upper, W = FEDBS.walcl, DAY = 864e5, GAP = 183, TAIL = 42, TOL = 0.01, ZLB = 0.25;
+  const U = FEDBS.ffr_upper, W = FEDBS.walcl, DAY = 864e5, TAIL = 42, TOL = 0.01, ZLB = 0.25;
   const ms = (d) => Date.parse(d), iso = (m) => new Date(m).toISOString().slice(0, 10);
   const runs = [];
   for (let i = 1; i < U.length; i++) {
     if (U[i][1] === U[i - 1][1]) continue;
     const dir = U[i][1] > U[i - 1][1] ? 1 : -1, d = ms(U[i][0]), r = runs[runs.length - 1];
-    if (r && r.dir === dir && (d - r.last) / DAY <= GAP) { r.last = d; r.rate = U[i][1]; }
-    else runs.push({ dir, first: d, last: d, rate: U[i][1] });
+    if (r && r.dir === dir) { r.last = d; r.rate = U[i][1]; r.n++; }
+    else runs.push({ dir, first: d, last: d, rate: U[i][1], n: 1 });
   }
   const lastD = ms(W[W.length - 1][0]);
   const walAt = (m) => { let v = W[0][1]; for (const [d, x] of W) { if (ms(d) <= m) v = x; else break; } return v; };
@@ -1015,7 +1015,7 @@ function fedbsRegimes() {
   runs.forEach((r, i) => {
     const s = r.first, a = walAt(s);
     // 降到零利率下限：延伸到下一次升息（沒有下一次就到最新一週）
-    const e = r.dir < 0 && r.rate <= ZLB ? (runs[i + 1] ? runs[i + 1].first : lastD) : Math.min(r.last + TAIL * DAY, lastD);
+    const e = r.dir < 0 && r.rate <= ZLB ? (runs[i + 1] ? runs[i + 1].first : lastD) : Math.min(r.last + (r.n === 1 ? TAIL * DAY : 0), lastD);
     const b = walAt(e), ch = b / a - 1;
     if (Math.abs(ch) < TOL) return;
     out.push({ key: (r.dir > 0 ? "升息" : "降息") + "+" + (ch > 0 ? "擴表" : "縮表"), s: iso(s), e: iso(e), ch });
