@@ -395,14 +395,18 @@ footer a { color: inherit; }
       <button data-y="5" aria-pressed="false">5Y</button>
       <button data-y="10" aria-pressed="true">10Y</button>
     </div>
+    <div class="tabs fedbs-regimes" role="group" aria-label="線條開關" id="fedbs-lines">
+      <span class="rg-lab">線條</span>
+      <button data-l="walcl" aria-pressed="true"><i class="ln" style="background:#2a78d6"></i>Fed 總資產</button>
+      <button data-l="rate" aria-pressed="true"><i class="ln" style="background:#eb6834"></i>聯邦基金利率</button>
+      <button data-l="sox" aria-pressed="false"><i class="ln"></i>SOX 股價</button>
+    </div>
     <div class="tabs fedbs-regimes" role="group" aria-label="底色開關" id="fedbs-regimes">
       <span class="rg-lab">底色</span>
       <button data-r="降息+擴表" aria-pressed="true"><i style="background:#1baf7a"></i>降息＋擴表</button>
       <button data-r="升息+縮表" aria-pressed="true"><i style="background:#d6455d"></i>升息＋縮表</button>
       <button data-r="降息+縮表" aria-pressed="true"><i style="background:#8e5bd0"></i>降息＋縮表</button>
       <button data-r="升息+擴表" aria-pressed="true"><i style="background:#e0a800"></i>升息＋擴表</button>
-      <span class="rg-lab" style="margin-left:14px">疊圖</span>
-      <button id="fedbs-sox" aria-pressed="false"><i class="ln"></i>SOX 股價</button>
     </div>
     <div class="chart tall" id="chart-fedbs" style="height:480px" role="img" aria-label="Fed 資產負債表與聯邦基金利率雙軸圖"></div>
     <div class="notes" data-notes="fedbs"></div>
@@ -972,7 +976,7 @@ function renderAll() {
 }
 
 // ---------- Fed 資產負債表 vs 聯邦基金利率（雙軸）----------
-let FEDBS = null, fedbsYears = 10, fedbsSox = false;
+let FEDBS = null, fedbsYears = 10, fedbsLines = { walcl: true, rate: true, sox: false };
 
 // 兩軸用同一個刻度數，格線才會對齊；在 4–8 格裡挑兩軸「留白最少」的組合，讓變動看得清楚
 function stepList() {
@@ -1028,85 +1032,105 @@ function fedbsRegimes() {
 
 function renderFedbs() {
   if (!FEDBS) return;
-  const W = FEDBS.walcl, U = FEDBS.ffr_upper, L = FEDBS.ffr_lower;
+  const W = FEDBS.walcl, U = FEDBS.ffr_upper, L = FEDBS.ffr_lower, SOX = FEDBS.sox || [];
   const last = W[W.length - 1][0];
   const d0 = new Date(last); d0.setFullYear(d0.getFullYear() - fedbsYears);
   const start = d0.toISOString().slice(0, 10);
-  const vis = W.filter(x => x[0] >= start).map(x => x[1]);
-  const rvals = [ffrAt(U, start), ffrAt(L, start), ...U.filter(x => x[0] >= start).map(x => x[1]), ...L.filter(x => x[0] >= start).map(x => x[1])];
-  const SOX = FEDBS.sox || [];
-  const sv = fedbsSox ? SOX.filter(x => x[0] >= start).map(x => x[1]) : [];
-  const fit = fitAxes([[Math.min(...vis), Math.max(...vis)], [Math.min(...rvals), Math.max(...rvals), true],
-    ...(sv.length ? [[Math.min(...sv), Math.max(...sv), true]] : [])]);
-  const [al, ar, as] = fit.ax;
-  const n = fit.n;
+  const on = fedbsLines;
   const text2 = css("--text-secondary"), grid = css("--grid"), muted = css("--text-muted");
   const c1 = css("--series-1"), c2 = css("--series-2"), c3 = "#1a9e94";
   const regimes = fedbsRegimes();
   const yearly = fedbsYears >= 3;   // 3 年以上：每一年都標出來
-  const wp = { d: last, v: W[W.length - 1][1], pv: W[W.length - 2][1] }, pu = ffrAt(U, last), pl = ffrAt(L, last);
-  document.getElementById("stat-fedbs").innerHTML =
-    `<div class="value">${wp.v.toFixed(2)} 兆</div>${deltaHtml(wp.v, wp.pv, null, " 億", 0, 10000)}` +
-    `<div class="meta">Fed 總資產，${fmtDay(wp.d)}（較上週）｜利率 ${pl.toFixed(2)}–${pu.toFixed(2)}%</div>`;
+  const valAt = (s, d) => { let v = null; for (const x of s) { if (x[0] <= d) v = x[1]; else break; } return v; };
+  // 開著的線才參與軸的縮放；刻度格數共用，格線才對齊
+  const vis = (s) => s.filter(x => x[0] >= start).map(x => x[1]);
+  const rv = [ffrAt(U, start), ffrAt(L, start), ...vis(U), ...vis(L)];
+  const items = [];
+  if (on.walcl) items.push(["walcl", [Math.min(...vis(W)), Math.max(...vis(W))]]);
+  if (on.rate) items.push(["rate", [Math.min(...rv), Math.max(...rv), true]]);
+  if (on.sox) items.push(["sox", [Math.min(...vis(SOX)), Math.max(...vis(SOX)), true]]);
+  const fit = items.length ? fitAxes(items.map(x => x[1])) : null;
+  const n = fit ? fit.n : 5;
+  const idx = {}, axes = [];
   const axis = (a, color, pos, fmt, offset) => ({
     type: "value", position: pos, offset: offset || 0, min: a.min, max: a.min + a.st * n, interval: a.st,
     axisLine: { show: true, lineStyle: { color } }, axisTick: { show: false },
     axisLabel: { color, formatter: fmt },
     splitLine: { show: pos === "left", lineStyle: { color: grid, width: 1 } },
   });
+  items.forEach(([k], i) => {
+    idx[k] = axes.length;
+    const a = fit.ax[i];
+    axes.push(k === "walcl" ? axis(a, c1, "left", axFmt(a.st, ""))
+      : k === "rate" ? axis(a, c2, "right", axFmt(a.st, "%"))
+      : axis(a, c3, "right", axFmt(a.st, ""), on.rate ? 58 : 0));
+  });
+  if (!axes.length) axes.push({ type: "value", show: false, min: 0, max: 1 });   // 全部關掉時只剩底色，仍需一條軸
+  const wp = { d: last, v: W[W.length - 1][1], pv: W[W.length - 2][1] }, pu = ffrAt(U, last), pl = ffrAt(L, last);
+  document.getElementById("stat-fedbs").innerHTML =
+    `<div class="value">${wp.v.toFixed(2)} 兆</div>${deltaHtml(wp.v, wp.pv, null, " 億", 0, 10000)}` +
+    `<div class="meta">Fed 總資產，${fmtDay(wp.d)}（較上週）｜利率 ${pl.toFixed(2)}–${pu.toFixed(2)}%</div>`;
+  const series = [
+    // 底色獨立成一條空序列，不跟任何一條線綁在一起，線條全關也看得到
+    { name: "底色", type: "line", yAxisIndex: 0, data: [], silent: true,
+      markArea: { silent: true, data: regimes.filter(g => fedbsOn[g.key]).map(g =>
+        [{ xAxis: g.s, itemStyle: { color: FEDBS_REGIME_COLOR[g.key], opacity: 0.16 } }, { xAxis: g.e }]) } },
+  ];
+  const names = [];
+  if (on.walcl) {
+    names.push("Fed 總資產");
+    series.push({ name: "Fed 總資產", type: "line", yAxisIndex: idx.walcl, data: W, showSymbol: false,
+      lineStyle: { width: 2, color: c1 }, itemStyle: { color: c1 } });
+  }
+  if (on.rate) {
+    names.push("利率上緣", "利率下緣");
+    series.push(
+      { name: "利率上緣", type: "line", yAxisIndex: idx.rate, step: "end", data: U, showSymbol: false,
+        lineStyle: { width: 2, color: c2 }, itemStyle: { color: c2 } },
+      { name: "利率下緣", type: "line", yAxisIndex: idx.rate, step: "end", data: L, showSymbol: false,
+        lineStyle: { width: 1.5, color: c2, type: "dashed", opacity: 0.8 }, itemStyle: { color: c2 } });
+  }
+  if (on.sox) {
+    names.push("SOX 股價");
+    series.push({ name: "SOX 股價", type: "line", yAxisIndex: idx.sox, data: SOX, showSymbol: false,
+      lineStyle: { width: 1.8, color: c3 }, itemStyle: { color: c3 } });
+  }
   charts.fedbs.setOption({
     animation: false,
     textStyle: { fontFamily: getComputedStyle(document.body).fontFamily },
-    grid: { left: 8, right: sv.length ? 64 : 8, top: 40, bottom: 28, containLabel: true },
-    legend: legend(),
+    grid: { left: 8, right: on.sox && on.rate ? 64 : 8, top: 40, bottom: 28, containLabel: true },
+    legend: { ...legend(), data: names },
     xAxis: { type: "time", min: start, max: last,
       ...(yearly ? { minInterval: 365 * 864e5, maxInterval: 366 * 864e5 } : {}),
       axisLine: { lineStyle: { color: grid } }, axisTick: { show: false },
       splitLine: { show: yearly, lineStyle: { color: grid, type: "dotted" } },
       axisLabel: { color: muted, hideOverlap: !yearly, formatter: { year: "{yyyy}", month: "{M}月", day: "" } } },
-    yAxis: [
-      axis(al, c1, "left", axFmt(al.st, "")),
-      axis(ar, c2, "right", axFmt(ar.st, "%")),
-      ...(sv.length ? [axis(as, c3, "right", axFmt(as.st, ""), 58)] : []),
-    ],
+    yAxis: axes,
     tooltip: { trigger: "axis", axisPointer: { type: "line", lineStyle: { color: text2, width: 1 } },
       backgroundColor: css("--surface"), borderColor: css("--border"), textStyle: { color: css("--text-primary"), fontSize: 13 },
-      formatter: (p) => { const w = p.find(x => x.seriesName === "Fed 總資產"); if (!w) return "";
-        const d = w.value[0], dd = typeof d === "number" ? new Date(d).toISOString().slice(0, 10) : d;
-        return `${fmtDay(dd)}<br>${w.marker}Fed 總資產 <b>${w.value[1].toFixed(3)} 兆</b><br>` +
-          `<span style="color:${c2}">●</span> 聯邦基金利率 <b>${ffrAt(L, dd).toFixed(2)}–${ffrAt(U, dd).toFixed(2)}%</b>` +
-          (sv.length ? (() => { let s = null; for (const x of SOX) { if (x[0] <= dd) s = x; else break; }
-            return s ? `<br><span style="color:${c3}">●</span> SOX <b>${Math.round(s[1]).toLocaleString()}</b>` : ""; })() : "") +
-          (() => { const g = regimes.find(x => x.s <= dd && dd <= x.e);
-            return g ? `<br><span style="color:${FEDBS_REGIME_COLOR[g.key]}">■</span> ${g.key.replace("+", "＋")}` : ""; })(); } },
-    series: [
-      { name: "Fed 總資產", type: "line", yAxisIndex: 0, data: W, showSymbol: false,
-        lineStyle: { width: 2, color: c1 }, itemStyle: { color: c1 },
-        markArea: { silent: true, data: regimes.filter(g => fedbsOn[g.key]).map(g =>
-          [{ xAxis: g.s, itemStyle: { color: FEDBS_REGIME_COLOR[g.key], opacity: 0.16 } }, { xAxis: g.e }]) } },
-      { name: "利率上緣", type: "line", yAxisIndex: 1, step: "end", data: U, showSymbol: false,
-        lineStyle: { width: 2, color: c2 }, itemStyle: { color: c2 } },
-      { name: "利率下緣", type: "line", yAxisIndex: 1, step: "end", data: L, showSymbol: false,
-        lineStyle: { width: 1.5, color: c2, type: "dashed", opacity: 0.8 }, itemStyle: { color: c2 } },
-      ...(sv.length ? [{ name: "SOX 股價", type: "line", yAxisIndex: 2, data: SOX, showSymbol: false,
-        lineStyle: { width: 1.8, color: c3 }, itemStyle: { color: c3 } }] : []),
-    ],
+      formatter: (p) => {
+        if (!p.length) return "";
+        const d = p[0].axisValue != null ? p[0].axisValue : p[0].value[0];
+        const dd = typeof d === "number" ? new Date(d).toISOString().slice(0, 10) : String(d).slice(0, 10);
+        const rows = [fmtDay(dd)];
+        if (on.walcl) { const v = valAt(W, dd); if (v != null) rows.push(`<span style="color:${c1}">●</span> Fed 總資產 <b>${v.toFixed(3)} 兆</b>`); }
+        if (on.rate) rows.push(`<span style="color:${c2}">●</span> 聯邦基金利率 <b>${ffrAt(L, dd).toFixed(2)}–${ffrAt(U, dd).toFixed(2)}%</b>`);
+        if (on.sox) { const v = valAt(SOX, dd); if (v != null) rows.push(`<span style="color:${c3}">●</span> SOX <b>${Math.round(v).toLocaleString()}</b>`); }
+        const g = regimes.find(x => fedbsOn[x.key] && x.s <= dd && dd <= x.e);
+        if (g) rows.push(`<span style="color:${FEDBS_REGIME_COLOR[g.key]}">■</span> ${g.key.replace("+", "＋")}`);
+        return rows.join("<br>");
+      } },
+    series,
   }, true);
 }
 
-document.querySelectorAll("#fedbs-regimes button[data-r]").forEach(btn => {
+document.querySelectorAll("#fedbs-lines button").forEach(btn => {
   btn.addEventListener("click", () => {
-    const k = btn.dataset.r;
-    fedbsOn[k] = !fedbsOn[k];
-    btn.setAttribute("aria-pressed", String(fedbsOn[k]));
+    const k = btn.dataset.l;
+    fedbsLines[k] = !fedbsLines[k];
+    btn.setAttribute("aria-pressed", String(fedbsLines[k]));
     renderFedbs();
   });
-});
-
-document.getElementById("fedbs-sox").addEventListener("click", (e) => {
-  fedbsSox = !fedbsSox;
-  e.currentTarget.setAttribute("aria-pressed", String(fedbsSox));
-  renderFedbs();
 });
 
 document.querySelectorAll("#fedbs-tabs button").forEach(btn => {
