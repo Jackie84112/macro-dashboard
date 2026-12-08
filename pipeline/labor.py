@@ -92,10 +92,10 @@ def build_table(src: dict, ustar: pd.Series, years: int = 3) -> dict:
                     per = pd.Period(year=y, month=m, freq="M")
                     if per in sep_months:
                         cells.append({"v": fmt(sep_months[per], kind)})
-                    elif per <= today:
-                        cells.append({"v": "–"})
+                    elif m in (3, 6, 9, 12) and per >= today:
+                        cells.append(None)  # SEP 月份（3/6/9/12 月 FOMC）尚未公布 → 留白
                     else:
-                        cells.append(None)
+                        cells.append({"v": "–"})  # 非 SEP 月份不會公布 → 「–」
                 row["cells"][str(y)] = cells
             rows.append(row)
             continue

@@ -1275,6 +1275,11 @@ function renderTable() {
   h += `<th>下次發布</th></tr></thead>`;
 
   const rows = T.rows;
+  // 已公布但無數值（如停擺缺月、年增分母缺）→ 顯示「–」；同一發布批次（schedule）已有更晚月份＝這格不會再補
+  const lastPub = {};
+  rows.forEach(r => { const s = r.schedule || r.key; for (const y in r.cells) r.cells[y].forEach((c, m) => {
+    if (c && c.v !== "–") { const k = Number(y) * 12 + m; if (!(s in lastPub) || k > lastPub[s]) lastPub[s] = k; } }); });
+  const gone = (r, m) => tableYear * 12 + m <= (lastPub[r.schedule || r.key] ?? -1);
   const keyRows = new Set(["ffr", "core_cpi", "core_pce", "pce6", "core_pce3"]);
   const same = (a, b) => a && b && a.group === b.group && a.schedule === b.schedule;
   rows.forEach((r, i) => {
@@ -1289,7 +1294,7 @@ function renderTable() {
     const upd = new Set((DATA.changedCells || {})[r.key] || []);
     r.cells[String(tableYear)].forEach((c, m) => {
       const cls = [c && (c.c || (c.v === "–" ? "muted" : "")), upd.has(`${tableYear}-${m + 1}`) && "updated"].filter(Boolean).join(" ");
-      h += c ? `<td class="${cls}">${c.v}</td>` : `<td></td>`;
+      h += c ? `<td class="${cls}">${c.v}</td>` : gone(r, m) ? `<td class="muted">–</td>` : `<td></td>`;
     });
     if (!same(rows[i - 1], r)) {
       let span = 1;
