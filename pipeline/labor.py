@@ -223,6 +223,9 @@ def main() -> None:
         print("資料無變動")
         return
     changes, marks = diff_changes(prev, data) if prev else ([], {})
+    # 本次沒有任何數據表格子變動時（例如只改顯示格式），沿用上一次的標記與說明，底色一直停在「最近一次有更新」的格子
+    if prev and not marks:
+        changes, marks = prev.get("changes", []), prev.get("changedCells", {})
     data = {"updated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
             "changes": changes, "changedCells": marks, **data}
     OUT.parent.mkdir(parents=True, exist_ok=True)
