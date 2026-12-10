@@ -14,6 +14,8 @@ from pathlib import Path
 import pandas as pd
 import requests
 
+from ffr_bridge import bridge
+
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "fedbs.json"
 START = "2016-12-01"  # 往前多抓一點，讓 2017 起點的利率區間有值
@@ -67,9 +69,8 @@ def main() -> None:
     except Exception as e:
         print("fedbs：FRED 抓取失敗，沿用上次資料：", e)
         return
-    # 階梯線延伸到資產負債表最新一週，讓兩條線右端對齊
-    end = walcl.index.max()
-    upper, lower = upper[upper.index <= end], lower[lower.index <= end]
+    # FRED 落後時以已公布的 FOMC 決議補上；利率線畫到最新一天（可能比資產負債表最新一週更右，才看得到剛做的決議）
+    upper, lower = bridge(upper, lower)
     prev = json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else None
     try:
         sox = pts(weekly(yahoo("^SOX")), 1)

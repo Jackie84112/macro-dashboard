@@ -15,6 +15,7 @@ from pathlib import Path
 import pandas as pd
 import requests
 
+from ffr_bridge import bridge
 from labor import START, fred, half_up, monthly, points
 
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126 Safari/537.36"}
@@ -265,7 +266,7 @@ def main() -> None:
     }
 
     # 2) 日資料：政策利率、公債、高收益債、油價、那斯達克
-    ffr_u, ffr_l = fred("DFEDTARU"), fred("DFEDTARL")
+    ffr_u, ffr_l = bridge(fred("DFEDTARU"), fred("DFEDTARL"))  # FRED 落後時以已公布的 FOMC 決議補上
     try:
         ust = treasury_recent()
         dgs2, dgs10 = with_recent(fred("DGS2"), ust["2 Yr"]), with_recent(fred("DGS10"), ust["10 Yr"])
