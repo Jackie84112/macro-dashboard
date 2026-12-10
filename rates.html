@@ -116,9 +116,6 @@ h2.sec small { font-weight: 400; color: var(--text-muted); letter-spacing: 0; ma
 .tabs button { font-size: 12px; padding: 2px 10px; }
 .chart { width: 100%; height: 340px; }
 .chart.tall { height: 420px; }
-.dots-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-.dots-pair h4 { margin: 8px 0 0; font-size: 14px; font-weight: 600; color: var(--text-secondary); text-align: center; }
-.dots-pair h4 small { font-weight: 400; color: var(--text-muted); margin-left: 6px; }
 #chart-oas { height: 720px; }
 .legend-chips { display: flex; gap: 12px; font-size: 12px; color: var(--text-secondary); align-items: center; }
 .legend-chips i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
@@ -215,7 +212,6 @@ footer a { color: inherit; }
   .stat { text-align: left; }
   .chart { height: 280px; }
   .chart.tall { height: 360px; }
-  .dots-pair { grid-template-columns: 1fr; }
   #chart-oas { height: 580px; }
 }
 </style>
@@ -290,10 +286,8 @@ footer a { color: inherit; }
       </div>
       <div class="stat" id="stat-path"></div>
     </div>
-    <div class="dots-pair">
-      <div><h4 id="dots-t0"></h4><div class="chart tall" id="chart-path" role="img" aria-label="FOMC 點陣圖（前一次 SEP）"></div></div>
-      <div><h4 id="dots-t1"></h4><div class="chart tall" id="chart-path2" role="img" aria-label="FOMC 點陣圖（最新 SEP）"></div></div>
-    </div>
+    <div class="tabs" role="group" aria-label="SEP 月份" id="dots-tabs"></div>
+    <div class="chart tall" id="chart-path" role="img" aria-label="FOMC 點陣圖"></div>
   </section>
 
   <section class="card">
@@ -616,37 +610,39 @@ function ffrAt(series, date) {
 }
 
 // 點陣圖照 Fed SEP 原圖：各年一欄、同一利率的點橫向排開，長期欄以虛線隔開
-// MAN.dots 為陣列（舊→新），並排最近兩次：左＝前一次（chart-path）、右＝最新（chart-path2）
+// MAN.dots 為陣列（舊→新），每次 SEP 一個開關按鈕，預設顯示最新
 const dotMedian = (counts) => {
   const v = Object.entries(counts).flatMap(([r, n]) => Array(n).fill(Number(r))).sort((x, y) => x - y);
   const k = v.length; return k % 2 ? v[(k - 1) / 2] : (v[k / 2 - 1] + v[k / 2]) / 2;
 };
+let dotsIdx = null;
 function renderPath() {
-  const plots = MAN.dots.slice(-2), latest = plots[plots.length - 1];
-  const total = Math.max(...latest.years.map(y => Object.values(y.counts).reduce((a, b) => a + b, 0)));
+  if (dotsIdx === null || dotsIdx >= MAN.dots.length) dotsIdx = MAN.dots.length - 1;
+  const pl = MAN.dots[dotsIdx];
+  const tabs = document.getElementById("dots-tabs");
+  tabs.innerHTML = MAN.dots.map((d, i) => `<button data-i="${i}" aria-pressed="${i === dotsIdx}">${d.title}</button>`).join("");
+  tabs.querySelectorAll("button").forEach(btn => btn.addEventListener("click", () => { dotsIdx = Number(btn.dataset.i); renderPath(); }));
+  const total = Math.max(...pl.years.map(y => Object.values(y.counts).reduce((a, b) => a + b, 0)));
   document.getElementById("dots-desc").textContent =
-    `FOMC 委員對各年底聯準利率區間中值的預估，每點一位委員（共 ${total} 位）。左右並排比較最近兩次 SEP。`;
-  const first = latest.years[0], lrYr = latest.years.find(y => y.label === "長期");
+    `FOMC 委員對各年底聯準利率區間中值的預估，每點一位委員（共 ${total} 位）。${fmtDay(pl.sep)} SEP。`;
+  const first = pl.years[0], lrYr = pl.years.find(y => y.label === "長期");
   document.getElementById("stat-path").innerHTML =
-    `<div class="value">${dotMedian(first.counts).toFixed(2)}%</div><div class="meta">${latest.title} SEP｜${first.label} 年底中位數｜長期 ${lrYr ? dotMedian(lrYr.counts).toFixed(2) + "%" : "–"}</div>`;
-  plots.forEach((pl, i) => {
-    document.getElementById("dots-t" + i).innerHTML = `${pl.title}<small>${fmtDay(pl.sep)} SEP</small>`;
-    drawDots(i ? charts.path2 : charts.path, pl);
-  });
+    `<div class="value">${dotMedian(first.counts).toFixed(2)}%</div><div class="meta">${pl.title} SEP｜${first.label} 年底中位數｜長期 ${lrYr ? dotMedian(lrYr.counts).toFixed(2) + "%" : "–"}</div>`;
+  drawDots(charts.path, pl);
 }
 function drawDots(chart, pl) {
   const cols = pl.years.map(y => y.label);
   const dots = [];
   pl.years.forEach((yr, x0) => {
     for (const [r, n] of Object.entries(yr.counts)) {
-      for (let i = 0; i < n; i++) dots.push({ value: [x0 + (i - (n - 1) / 2) * 0.045, Number(r)], yr: yr.label, n });
+      for (let i = 0; i < n; i++) dots.push({ value: [x0 + (i - (n - 1) / 2) * 0.055, Number(r)], yr: yr.label, n });
     }
   });
   const muted = css("--text-muted"), lr = cols.indexOf("長期");
   chart.setOption({
     animation: false,
     textStyle: { fontFamily: getComputedStyle(document.body).fontFamily },
-    grid: { left: 8, right: 16, top: 16, bottom: 28, containLabel: true },
+    grid: { left: 8, right: 24, top: 16, bottom: 28, containLabel: true },
     // 分類軸只負責年份標籤，點畫在同範圍的隱藏數值軸上（才能橫向排開）
     xAxis: [
       { type: "category", data: cols, axisTick: { show: false },
@@ -666,7 +662,7 @@ function drawDots(chart, pl) {
       formatter: (p) => `${pl.title} SEP｜${p.data.yr === "長期" ? "長期" : p.data.yr + " 年底"}<br><b>${p.data.value[1].toFixed(3)}%</b>：${p.data.n} 位委員`,
     },
     series: [{
-      name: "委員預估", type: "scatter", data: dots, symbolSize: 7, xAxisIndex: 1,
+      name: "委員預估", type: "scatter", data: dots, symbolSize: 8, xAxisIndex: 1,
       itemStyle: { color: css("--series-1"), borderColor: css("--surface"), borderWidth: 1 },
       markLine: { silent: true, symbol: "none", label: { show: false },
         lineStyle: { color: css("--text-secondary"), type: "solid", width: 1 },
@@ -1416,7 +1412,7 @@ Promise.all([
     renderFedwatch();
     startFomcCountdown();
     renderNotes();
-    for (const k of ["infl", "fedview", "path", "path2", "fw0", "fw1", "yields", "curve", "oas", "oasd", "oil", "fedbs"].filter(k => document.getElementById("chart-" + k))) charts[k] = echarts.init(document.getElementById("chart-" + k));
+    for (const k of ["infl", "fedview", "path", "fw0", "fw1", "yields", "curve", "oas", "oasd", "oil", "fedbs"].filter(k => document.getElementById("chart-" + k))) charts[k] = echarts.init(document.getElementById("chart-" + k));
     bindFedbsTip();
     renderAll();
     const t = new Date(DATA.updated.replace("Z", ":00Z"));
