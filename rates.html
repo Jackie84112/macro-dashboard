@@ -1108,7 +1108,11 @@ function renderFedbs() {
     names.push("利率上緣");
     series.push(
       { name: "利率上緣", type: "line", yAxisIndex: idx.rate, step: "end", data: U, showSymbol: false,
-        lineStyle: { width: 2, color: c2 }, itemStyle: { color: c2 } });
+        lineStyle: { width: 2, color: c2 }, itemStyle: { color: c2 },
+        // 最新利率標點＋數字，剛升／降息時一眼看得到
+        markPoint: { symbol: "circle", symbolSize: 7, itemStyle: { color: c2 },
+          label: { show: true, position: "top", color: c2, fontSize: 12, fontWeight: 600, formatter: (p) => p.value.toFixed(2) + "%" },
+          data: [{ coord: U[U.length - 1], value: U[U.length - 1][1] }] } });
   }
   if (on.sox) {
     names.push("SOX 股價");
@@ -1120,7 +1124,8 @@ function renderFedbs() {
     textStyle: { fontFamily: getComputedStyle(document.body).fontFamily },
     grid: { left: 8, right: on.sox && on.rate ? 64 : 8, top: 40, bottom: 28, containLabel: true },
     legend: { ...legend(), data: names },
-    xAxis: { type: "time", min: start, max: xEnd,
+    // 右端留約 4% 空白：最新一次利率跳動若剛好在最右邊，會和橘色的右軸線疊在一起看不到
+    xAxis: { type: "time", min: start, max: Date.parse(xEnd) + (Date.parse(xEnd) - Date.parse(start)) * 0.04,
       ...(yearly ? { minInterval: 365 * 864e5, maxInterval: 366 * 864e5 } : {}),
       axisLine: { lineStyle: { color: grid } }, axisTick: { show: false },
       splitLine: { show: yearly, lineStyle: { color: grid, type: "dotted" } },
