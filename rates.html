@@ -1054,6 +1054,8 @@ function renderFedbs() {
   if (!FEDBS) return;
   const W = FEDBS.walcl, U = FEDBS.ffr_upper, L = FEDBS.ffr_lower, SOX = FEDBS.sox || [];
   const last = W[W.length - 1][0];
+  // 利率可能比資產負債表新（FOMC 剛決議、Fed 週報還沒出）：時間軸右端取兩者較新者，才看得到剛做的決議
+  const xEnd = [last, U[U.length - 1][0], L[L.length - 1][0]].sort().pop();
   const d0 = new Date(last); d0.setFullYear(d0.getFullYear() - fedbsYears);
   const start = d0.toISOString().slice(0, 10);
   const on = fedbsLines;
@@ -1086,7 +1088,7 @@ function renderFedbs() {
       : axis(a, c3, "right", axFmt(a.st, ""), on.rate ? 58 : 0));
   });
   if (!axes.length) axes.push({ type: "value", show: false, min: 0, max: 1 });   // 全部關掉時只剩底色，仍需一條軸
-  const wp = { d: last, v: W[W.length - 1][1], pv: W[W.length - 2][1] }, pu = ffrAt(U, last), pl = ffrAt(L, last);
+  const wp = { d: last, v: W[W.length - 1][1], pv: W[W.length - 2][1] }, pu = ffrAt(U, xEnd), pl = ffrAt(L, xEnd);
   document.getElementById("stat-fedbs").innerHTML =
     `<div class="value">${wp.v.toFixed(2)} 兆</div>${deltaHtml(wp.v, wp.pv, null, " 億", 0, 10000)}` +
     `<div class="meta">Fed 總資產，${fmtDay(wp.d)}（較上週）｜利率 ${pl.toFixed(2)}–${pu.toFixed(2)}%</div>`;
@@ -1118,7 +1120,7 @@ function renderFedbs() {
     textStyle: { fontFamily: getComputedStyle(document.body).fontFamily },
     grid: { left: 8, right: on.sox && on.rate ? 64 : 8, top: 40, bottom: 28, containLabel: true },
     legend: { ...legend(), data: names },
-    xAxis: { type: "time", min: start, max: last,
+    xAxis: { type: "time", min: start, max: xEnd,
       ...(yearly ? { minInterval: 365 * 864e5, maxInterval: 366 * 864e5 } : {}),
       axisLine: { lineStyle: { color: grid } }, axisTick: { show: false },
       splitLine: { show: yearly, lineStyle: { color: grid, type: "dotted" } },
