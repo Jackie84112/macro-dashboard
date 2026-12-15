@@ -722,7 +722,16 @@ fetch("data/overlay.json",{cache:"no-store"}).then(r=>r.json()).then(j=>{
         <thead><tr><th class="sub-h">SOX 回補 ${Math.round(p*100)}%（${Math.round(L).toLocaleString()} → ${Math.round(C).toLocaleString()}，目標 ${Math.round(P).toLocaleString()}）</th><th class="x">${md(e.pk)} 高點當天</th><th class="x">本波最寬</th><th class="x">目前</th><th class="x">要回到</th><th class="x">目前進度</th></tr></thead>
         <tbody>${rows}</tbody></table>
         <div class="sprk">${SPRK.map(s=>spark(e,s)).join("")}</div>
-        <div class="notes"><p>[註1]：${md(e.lo)} 起每日 ICE BofA OAS（FRED，晚一個交易日公布）；紅虛線＝監控目標低點，投資級 ${SPRK[0].floor} bp、垃圾級 ${SPRK[1].floor} bp，Y 軸底部即目標。</p><p>[註2]：滑鼠移到圖上，十字虛線右端顯示當日「往底部進度」＝（${md(e.lo)} 當日 − 當日）÷（${md(e.lo)} 當日 − 目標底部），與上方紅色進度條同一算法；利差比 ${md(e.lo)} 還寬為負值，低於目標底部則超過 100%。</p><p>[註3]：「回到11/12股價」紅虛線＝SOX 回到 11/12 收盤所需利差＝最寬 −（最寬 − 11/12 當日）× 73%（過去收復前高時利差最少吐回 73%）；目前投資級 ${t12("oas_ig")} bp、垃圾級 ${t12("oas_hy")} bp，11/12 之後利差再擴大會自動重算。</p></div>
+        <table class="tl pe dv" style="margin-top:14px">
+        <thead><tr><th>事件</th><th class="x">垃圾級利差峰值</th><th class="x">投資級利差峰值</th><th>性質</th></tr></thead>
+        <tbody>
+        <tr><td class="n">2008 金融海嘯</td><td class="x">約 2,000 bp</td><td class="x">約 600 bp</td><td>系統性</td></tr>
+        <tr><td class="n">2020 疫情</td><td class="x">約 1,100 bp</td><td class="x">約 400 bp</td><td>系統性，聯準會出手才止住</td></tr>
+        <tr><td class="n">2011 歐債、2016 能源</td><td class="x">約 850–900 bp</td><td class="x">約 200–250 bp</td><td>接近系統性，局部違約潮</td></tr>
+        <tr><td class="n">2022 升息空頭</td><td class="x">約 600 bp</td><td class="x">約 165 bp</td><td>衰退疑慮，未成系統性</td></tr>
+        <tr><td class="n">2018 年底、2023 矽谷銀行</td><td class="x">約 520–540 bp</td><td class="x">約 150–160 bp</td><td>成長疑慮</td></tr>
+        <tr class="hl"><td class="n"><b>現在</b></td><td class="x"><b>${asof("oas_hy",last)} bp</b></td><td class="x"><b>${asof("oas_ig",last)} bp</b></td><td>局部壓力</td></tr>
+        </tbody></table>
         </div></td></tr>`;
     };
     // 往底部進度：0%＝本波 SOX 低點日當天利差，100%＝目標底部；不設上下限（更寬為負、過頭超過 100%）
