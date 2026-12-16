@@ -154,13 +154,6 @@ table.fwt td:first-child { text-align: right; }
 table.fwt th.blank { border: none; }
 table.fwt td.hi { background: var(--tint-1); }
 table.fwt td.mid { background: var(--tint-2); }
-/* 今年剩餘會議加框（同 PPT） */
-/* 用 inset 陰影畫框：border-collapse 的邊框衝突會在縮放 <100% 時讓 2px 藍線輸給 1px 灰線，陰影不受影響 */
-table.fwt tr.bx td { box-shadow: inset 2px 0 0 var(--bl, transparent), inset -2px 0 0 var(--br, transparent), inset 0 2px 0 var(--bt, transparent), inset 0 -2px 0 var(--bb, transparent); }
-table.fwt tr.bx td:first-child { --bl: var(--series-1); }
-table.fwt tr.bx td:last-child { --br: var(--series-1); }
-table.fwt tr.bx-top td { --bt: var(--series-1); }
-table.fwt tr.bx-bot td { --bb: var(--series-1); }
 /* FOMC 倒數橫幅：深藍底，兩種主題都用同一組色 */
 .cd-banner { display: none; margin: 16px 0 18px; padding: 22px 28px; border-radius: 16px; color: #fff;
   background: radial-gradient(120% 160% at 0% 0%, #2a527f 0%, #16335a 45%, #0d2140 100%);
@@ -682,15 +675,12 @@ function renderFedwatch() {
   const weeks = MAN.fedwatch.weeks;
   const ranges = [...new Set(weeks.flatMap(w => w.meetings.flatMap(m => Object.keys(m.p))))]
     .sort((a, b) => parseInt(a) - parseInt(b));
-  const year = weeks[0].meetings[0].date.slice(0, 4);
   document.getElementById("fw-weeks").innerHTML = weeks.map((w, i) => {
-    const thisYear = w.meetings.filter(m => m.date.startsWith(year)).length;
     let h = `<thead><tr><th class="blank"></th><th colspan="${ranges.length}">CME FEDWATCH TOOL - AGGREGATED MEETING PROBABILITIES</th></tr>` +
       `<tr><th>MEETING DATE</th>${ranges.map(r => `<th>${r}</th>`).join("")}</tr></thead><tbody>`;
     w.meetings.forEach((m, j) => {
       const top = Object.entries(m.p).sort((a, b) => b[1] - a[1])[0][0];
-      const bx = j < thisYear ? ["bx", j === 0 && "bx-top", j === thisYear - 1 && "bx-bot"].filter(Boolean).join(" ") : "";
-      h += `<tr class="${bx}"><td>${usDate(m.date)}</td>` + ranges.map(r => {
+      h += `<tr><td>${usDate(m.date)}</td>` + ranges.map(r => {
         const v = m.p[r] || 0;
         return `<td class="${r === top ? "hi" : (v > 0 ? "mid" : "")}">${v.toFixed(2)} %</td>`;
       }).join("") + `</tr>`;
