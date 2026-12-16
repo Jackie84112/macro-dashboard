@@ -715,7 +715,7 @@ function renderFwBars() {
       title: [
         { text: w.label, left: "center", top: 0,
           textStyle: { fontSize: 14, fontWeight: 600, color: css("--text-primary") } },
-        { text: `Current target rate is ${MAN.fedwatch.current}`, left: "center", top: 24,
+        { text: `Current target rate is ${w.current || MAN.fedwatch.current}`, left: "center", top: 24,
           textStyle: { fontSize: 12, fontWeight: 400, color: css("--text-secondary") } },
       ],
       grid: { left: 8, right: 8, top: 64, bottom: 40, containLabel: true },
