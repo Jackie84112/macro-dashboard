@@ -178,6 +178,8 @@ table.fwt td.mid { background: var(--tint-2); }
 @media (max-width: 1100px) { table.fwt { min-width: 0; font-size: 11px; } table.fwt th, table.fwt td { padding: 4px 3px; } table.fwt th { font-size: 11px; } }
 /* Fed 記者會重點卡片（並列、非流程，樣式同 ASML 觀察指標） */
 .fed-kick { margin: 18px 0 10px; padding-top: 14px; border-top: 1px solid var(--grid); font-size: 14px; font-weight: 700; }
+.fed-points[hidden] { display: none !important; }
+#presser-tabs { margin: 0 0 12px; }
 .fed-points { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
 .fed-points .step { background: var(--surface); border: 1px solid var(--border); border-top: 5px solid var(--c); border-radius: 14px;
   padding: 18px 16px 16px; text-align: center; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04); }
@@ -292,8 +294,10 @@ footer a { color: inherit; }
     </div>
     <div id="fw-weeks"></div>
     <div class="notes" data-notes="policy"></div>
-    <div class="fed-kick">沃什 10/28 FOMC 記者會三個重點</div>
-    <div class="fed-points">
+    <!-- 記者會重點：每次 FOMC 在最後加一組 .fed-points（data-presser＝月/日），開關自動產生，預設顯示最後一組 -->
+    <div class="fed-kick" id="presser-title">沃什 12/9 FOMC 記者會三個重點</div>
+    <div class="tabs" role="group" aria-label="記者會日期" id="presser-tabs"></div>
+    <div class="fed-points" data-presser="10/28" hidden>
       <div class="step" style="--c:#1baf7a">
         <div class="num">1</div>
         <div class="name">經濟評估上調</div>
@@ -311,6 +315,26 @@ footer a { color: inherit; }
         <div class="name">利率決策減少</div>
         <div class="tag">2027 年 7 次｜2028 年 6 次</div>
         <div class="when">全年仍開 8 次會；2027 年秋起，部分會議改談長期策略，不對利率投票，也不預期發布聲明。</div>
+      </div>
+    </div>
+    <div class="fed-points" data-presser="12/9">
+      <div class="step" style="--c:#1baf7a">
+        <div class="num">1</div>
+        <div class="name">經濟強、通膨仍高</div>
+        <div class="tag">12–0 升息 1 碼</div>
+        <div class="when">第三季 GDP 年化成長逾 4%，第四季看來也強；PCE 3.8%、核心 3.3%，52% 的品項漲幅超過 3%。</div>
+      </div>
+      <div class="step" style="--c:#2a78d6">
+        <div class="num">2</div>
+        <div class="name">金融條件更緊，但還不算緊</div>
+        <div class="tag">低評級債利差明顯擴大</div>
+        <div class="when">資本最弱的企業借錢變難，部分資料中心融資也偏緊；美元自 9 月升近 5%，有助壓低通膨。但沃什仍不願稱整體為「緊」。</div>
+      </div>
+      <div class="step" style="--c:#7b5bc4">
+        <div class="num">3</div>
+        <div class="name">不預告下一步</div>
+        <div class="tag">1 月視數據決定</div>
+        <div class="when">通膨須「明確且夠快」回到目標，否則會再行動；未承諾 1 月連續升息。2027 年溝通方式將調整。</div>
       </div>
     </div>
   </section>
@@ -666,6 +690,19 @@ function drawDots(chart, pl) {
     }],
   }, true);
 }
+
+// 記者會三個重點：依 .fed-points[data-presser] 產生日期開關
+(function () {
+  const sets = [...document.querySelectorAll(".fed-points[data-presser]")], tabs = document.getElementById("presser-tabs");
+  const show = (i) => {
+    sets.forEach((el, j) => { el.hidden = j !== i; });
+    tabs.querySelectorAll("button").forEach((b, j) => b.setAttribute("aria-pressed", j === i));
+    document.getElementById("presser-title").textContent = `沃什 ${sets[i].dataset.presser} FOMC 記者會三個重點`;
+  };
+  tabs.innerHTML = sets.map(el => `<button>${el.dataset.presser}</button>`).join("");
+  tabs.querySelectorAll("button").forEach((b, i) => b.addEventListener("click", () => show(i)));
+  show(sets.length - 1);
+})();
 
 // FedWatch 照 PPT：最新在上、上一次在下（標籤含美國交易日，寫在 rates-manual.json）；左為下次會議長條圖，右為各次會議機率表
 const usDate = (d) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}/${d.slice(0, 4)}`;
