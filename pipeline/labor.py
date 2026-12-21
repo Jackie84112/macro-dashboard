@@ -1,9 +1,10 @@
 """就業看板資料管線：從 FRED 抓資料 → 計算 → 寫 data/labor.json。
 
-不需要 API key（用 fredgraph.csv）。本機與 GitHub Actions 都用這支。
+環境變數 FRED_API_KEY 有設就走官方 API，否則退回 fredgraph.csv。本機與 GitHub Actions 都用這支。
 """
 import io
 import json
+import os
 from decimal import ROUND_HALF_UP, Decimal
 from datetime import datetime, timezone
 from pathlib import Path
@@ -15,8 +16,23 @@ START = "2018-01-01"
 OUT = Path(__file__).resolve().parent.parent / "data" / "labor.json"
 
 
-def fred(series_id: str) -> pd.Series:
-    url = f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series_id}&cosd={START}"
+def fred(series_id: str, start: str = START) -> pd.Series:
+    """有 FRED_API_KEY 走官方 API（2026-12-19 起 fredgraph.csv 對腳本回 403）；沒有才退回 fredgraph.csv。"""
+    key = os.environ.get("FRED_API_KEY", "").strip()
+    if key:
+        r = requests.get(
+            "https://api.stlouisfed.org/fred/series/observations",
+            params={"series_id": series_id, "api_key": key, "file_type": "json",
+                    "observation_start": start},
+            timeout=60,
+        )
+        if not r.ok:  # 不用 raise_for_status：錯誤訊息的網址含金鑰
+            raise RuntimeError(f"FRED API {r.status_code}：{series_id}")
+        obs = r.json()["observations"]
+        s = pd.Series([o["value"] for o in obs],
+                      index=pd.to_datetime([o["date"] for o in obs]))
+        return pd.to_numeric(s, errors="coerce").dropna()
+    url = f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series_id}&cosd={start}"
     r = requests.get(url, timeout=60)
     r.raise_for_status()
     df = pd.read_csv(io.StringIO(r.text), index_col=0, parse_dates=True)

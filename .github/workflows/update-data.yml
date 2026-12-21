@@ -17,6 +17,9 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
+    env:
+      # fredgraph.csv 自 2026-12-19 起對腳本回 403，改走官方 API（repo secret）
+      FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

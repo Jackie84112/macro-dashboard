@@ -15,6 +15,7 @@ import pandas as pd
 import requests
 
 from ffr_bridge import bridge
+from labor import fred as _fred
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "fedbs.json"
@@ -22,11 +23,7 @@ START = "2016-12-01"  # 往前多抓一點，讓 2017 起點的利率區間有�
 
 
 def fred(series_id: str) -> pd.Series:
-    url = f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series_id}&cosd={START}"
-    r = requests.get(url, timeout=60)
-    r.raise_for_status()
-    df = pd.read_csv(io.StringIO(r.text), index_col=0, parse_dates=True)
-    return pd.to_numeric(df.iloc[:, 0], errors="coerce").dropna()
+    return _fred(series_id, START)  # 共用 labor.fred（有 FRED_API_KEY 走官方 API）
 
 
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126 Safari/537.36"}
