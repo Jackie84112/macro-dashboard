@@ -136,6 +136,7 @@ table.data td.good { color: var(--good); font-weight: 700; }
 table.data td.bad { color: var(--bad); font-weight: 700; }
 table.data td.flat { color: var(--series-1); font-weight: 700; }
 table.data td.muted { color: var(--text-muted); }
+table.data td.est { color: var(--text-muted); font-weight: 700; }
 table.data tbody.gap + tbody tr:first-child td { border-top: 2px solid var(--group-rule); }
 table.data tbody tr:last-child td { border-bottom: none; }
 table.data td.updated { background: var(--group-bg); }
@@ -452,7 +453,7 @@ footer a { color: inherit; }
     </div>
     <div class="tabs" role="group" aria-label="年度" id="year-tabs"></div>
     <div class="table-wrap" style="margin-top:10px"><table class="data" id="data-table"></table></div>
-    <div class="notes"><p>[註1]：淡黃色月份＝該月有 FOMC 利率會議。</p></div>
+    <div class="notes"><p>[註1]：淡黃色月份＝該月有 FOMC 利率會議。</p><p>[註2]：加粗灰色＝模型預估（以當月 CPI、PPI 細項推算，非官方數據），公布後自動換成實際值。</p></div>
   </section>
 
   <section class="card">
@@ -1279,6 +1280,7 @@ document.querySelectorAll("#fedbs-tabs button").forEach(btn => {
 
 // ---------- 數據表 ----------
 let tableYear = null;
+let EST = null; // PCE 模型預估
 
 // 美東時間字串 → Date（自動判斷夏令時間）
 function etToDate(str) {
@@ -1342,6 +1344,9 @@ function renderTable() {
     const upd = new Set((DATA.changedCells || {})[r.key] || []);
     r.cells[String(tableYear)].forEach((c, m) => {
       const cls = [c && (c.c || (c.v === "–" ? "muted" : "")), upd.has(`${tableYear}-${m + 1}`) && "updated"].filter(Boolean).join(" ");
+      // 模型預估（data/pce-forecast.json）：只填還沒公布的空格，實際值一進來就自動讓位
+      const est = !c && !gone(r, m) && EST && EST.month === `${tableYear}-${String(m + 1).padStart(2, "0")}` && EST.cells[r.key];
+      if (est) { h += `<td class="est" title="模型預估，尚未公布">${est}</td>`; return; }
       h += c ? `<td class="${cls}">${c.v}</td>` : gone(r, m) ? `<td class="muted">–</td>` : `<td></td>`;
     });
     if (!same(rows[i - 1], r)) {
@@ -1434,10 +1439,12 @@ Promise.all([
   fetch("data/rates-manual.json", { cache: "no-store" }).then(r => r.json()),
   fetch("data/calendar.json", { cache: "no-store" }).then(r => r.json()).catch(() => null),
   fetch("data/fedbs.json", { cache: "no-store" }).then(r => r.json()).catch(() => null),
+  fetch("data/pce-forecast.json", { cache: "no-store" }).then(r => r.json()).catch(() => null),
 ])
-  .then(([json, man, cal, fedbs]) => {
+  .then(([json, man, cal, fedbs, est]) => {
     DATA = json;
     FEDBS = fedbs;
+    EST = est;
     WEEK_AGO = weekAgoOf(DATA.updated);
     MAN = man;
     CAL = cal;
