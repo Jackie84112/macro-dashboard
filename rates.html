@@ -239,7 +239,7 @@ footer a { color: inherit; }
     <div class="card-head">
       <div>
         <h3>物價年增率</h3>
-        <p class="desc">月資料，單位 %。紅色虛線為 Fed 目標 2%。</p>
+        <p class="desc">月資料，單位 %。紅色虛線為 Fed 目標 2%。<span id="est-infl"></span></p>
       </div>
       <div class="stat" id="stat-infl"></div>
     </div>
@@ -255,7 +255,7 @@ footer a { color: inherit; }
     <div class="card-head">
       <div>
         <h3>Fed 委員觀察指標：Warsh vs Waller</h3>
-        <p class="desc">月資料，單位 %。Warsh 看 PCE 6 個月年化、Waller 看 Core PCE 3 個月年化。</p>
+        <p class="desc">月資料，單位 %。Warsh 看 PCE 6 個月年化、Waller 看 Core PCE 3 個月年化。<span id="est-fedview"></span></p>
       </div>
       <div class="stat" id="stat-fedview"></div>
     </div>
@@ -546,10 +546,32 @@ function targetLine(text, y) {
     data: [{ yAxis: y }] };
 }
 
+// 模型預估（data/pce-forecast.json）：從最後一筆實際值往下一個月拉虛線；實際值公布後自動消失
+function estPoint(key, data) {
+  const v = EST && EST.values && EST.values[key], d = EST && EST.month + "-01";
+  return v != null && data[data.length - 1][0] < d ? [d, v] : null;
+}
+// 實線＋（有預估時）同名同色虛線：圖例合併成一項、一起開關
+function lineEst(key, name, data, color, extra) {
+  const pt = estPoint(key, data), lab = endLabel((p) => p.value[1].toFixed(1) + "%");
+  if (!pt) return [line(name, data, color, { endLabel: lab, ...extra })];
+  return [
+    line(name, data, color, { ...extra, endLabel: { show: false } }),
+    { id: "est-" + key, name, type: "line", data: [data[data.length - 1], pt], z: 3,
+      showSymbol: true, symbol: (v) => v[0] === pt[0] ? "emptyCircle" : "none", symbolSize: 7,
+      lineStyle: { width: 2, color, type: [4, 4] }, itemStyle: { color },
+      endLabel: endLabel((p) => p.value[1].toFixed(1) + "% 估") },
+  ];
+}
+function showEstHint(id, on) {
+  document.getElementById(id).textContent = on ? `尾端虛線為 ${Number(EST.month.slice(5))} 月模型預估，非官方數據。` : "";
+}
+
 // 多序列 tooltip：日期＋每條線數值
+const isEst = (x) => String(x.seriesId).startsWith("est-");
 function multiTip(fmtDate, unit, digits) {
-  return (p) => `${fmtDate(p[0].value[0])}<br>` + p.filter(x => x.value && x.value[1] != null)
-    .map(x => `${x.marker}${x.seriesName} <b>${x.value[1].toFixed(digits)}${unit}</b>`).join("<br>");
+  return (p) => `${fmtDate(p[0].value[0])}<br>` + p.filter(x => x.value && x.value[1] != null && !(isEst(x) && x.dataIndex === 0))
+    .map(x => `${x.marker}${x.seriesName}${isEst(x) ? "（預估）" : ""} <b>${x.value[1].toFixed(digits)}${unit}</b>`).join("<br>");
 }
 
 function deltaHtml(cur, prev, upIsBad, unit, digits, scale = 1) {
@@ -595,11 +617,10 @@ function renderInfl() {
   charts.infl.setOption(base({
     legend: legend(),
     tooltip: { ...base().tooltip, formatter: multiTip(fmtMonth, "%", 1) },
-    series: g.map(([k, name], i) => line(name, DATA.infl[k], col[i], {
-      endLabel: endLabel((p) => p.value[1].toFixed(1) + "%"),
-      ...(i === 0 ? { markLine: targetLine("Fed 目標 2%", 2) } : {}),
-    })),
+    series: g.flatMap(([k, name], i) => lineEst(k, name, DATA.infl[k], col[i],
+      i === 0 ? { markLine: targetLine("Fed 目標 2%", 2) } : {})),
   }), true);
+  showEstHint("est-infl", g.some(([k]) => estPoint(k, DATA.infl[k])));
 }
 
 function renderFedview() {
@@ -612,12 +633,11 @@ function renderFedview() {
     legend: legend(),
     tooltip: { ...base().tooltip, formatter: multiTip(fmtMonth, "%", 1) },
     series: [
-      line("PCE 6 個月年化（Warsh）", a, css("--series-1"), {
-        endLabel: endLabel((p) => p.value[1].toFixed(1) + "%"), markLine: targetLine("Fed 目標 2%", 2) }),
-      line("Core PCE 3 個月年化（Waller）", b, css("--series-2"), {
-        endLabel: endLabel((p) => p.value[1].toFixed(1) + "%") }),
+      ...lineEst("pce6", "PCE 6 個月年化（Warsh）", a, css("--series-1"), { markLine: targetLine("Fed 目標 2%", 2) }),
+      ...lineEst("core_pce3", "Core PCE 3 個月年化（Waller）", b, css("--series-2")),
     ],
   }), true);
+  showEstHint("est-fedview", estPoint("pce6", a) || estPoint("core_pce3", b));
 }
 
 // ---------- 政策利率：點陣圖、FedWatch ----------
