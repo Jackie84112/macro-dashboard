@@ -119,6 +119,9 @@
   .cds-box{position:relative;}
   .cds-box svg{width:100%;height:auto;display:block;}
   .cds-box .ctip{min-width:210px;}
+  #rcvHist .sp{position:relative;}
+  #rcvHist .sp .ctip{white-space:nowrap;z-index:3;min-width:0;padding:6px 10px;}
+  #rcvHist .sp .ctip .r i::before{box-shadow:0 0 0 1px #B9BEC4;}
   .ctip .r span.pd{color:#B9BEC4;margin-left:6px;font-weight:400;}
   table.rcv tr.dv-row>td{padding:4px 0 12px 24px;background:#FAF9F6;}
   table.rcv tr.dv-row:hover{background:none;}
@@ -745,7 +748,7 @@ fetch("data/overlay.json",{cache:"no-store"}).then(r=>r.json()).then(j=>{
       const W=460,H=200,pl=40,pr=44,pt=24,pb=26, n=pts.length;
       const mx=Math.max(...pts.map(p=>p[1])), span=Math.max(mx-s.floor,4), stp=span<=12?2:span<=30?5:span<=60?10:20;
       const yMax=Math.ceil((mx+span*0.15)/stp)*stp;
-      const X=i=>pl+16+(n<2?0.5:i/(n-1))*(W-pl-pr-32), Y=v=>pt+(yMax-v)/(yMax-s.floor)*(H-pt-pb);
+      const X=i=>pl+16+(n<2?0.5:i/(n-1))*(W-pl-pr-46), Y=v=>pt+(yMax-v)/(yMax-s.floor)*(H-pt-pb);
       let g="";
       const tv=t12(s.k);   // 回到 11/12 股價的利差；格線數字太靠近就不標（避免與紅字重疊）
       for(let v=Math.ceil(s.floor/stp)*stp; v<=yMax; v+=stp){ if(v===s.floor) continue;
@@ -754,21 +757,24 @@ fetch("data/overlay.json",{cache:"no-store"}).then(r=>r.json()).then(j=>{
       g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(tv)}" y2="${Y(tv)}" stroke="#DC2626" stroke-dasharray="4 3"/><text x="${pl-6}" y="${Y(tv)+3.5}" text-anchor="end" fill="#DC2626">${tv}</text>`
         +`<text x="${W-pr}" y="${Y(tv)-5}" text-anchor="end" fill="#DC2626" stroke="#fff" stroke-width="3" paint-order="stroke">回到11/12股價</text>`;
       const every=Math.ceil(n/9);
-      pts.forEach((p,i)=>{ if(i%every===0||i===n-1) g+=`<text x="${X(i)}" y="${H-8}" text-anchor="middle" fill="#8A9097">${md(p[0])}</text>`; });
+      // X 軸日期：從最新一天往回等距排，另標起始日；與起始日太近的略過，避免重疊。每個日期對一條刻度
+      pts.forEach((p,i)=>{ if(i===0||((n-1-i)%every===0&&X(i)-X(0)>=36)) g+=`<line x1="${X(i)}" x2="${X(i)}" y1="${H-pb}" y2="${H-pb+4}" stroke="#8A9097"/><text x="${X(i)}" y="${H-8}" text-anchor="middle" fill="#8A9097">${md(p[0])}</text>`; });
       g+=`<polyline fill="none" stroke="${s.c}" stroke-width="2" points="${pts.map((p,i)=>X(i).toFixed(1)+","+Y(p[1]).toFixed(1)).join(" ")}"/>`;
       const lab=n<=15;
-      pts.forEach((p,i)=>{ g+=`<circle cx="${X(i)}" cy="${Y(p[1])}" r="${i===n-1?3.5:2.5}" fill="${s.c}"><title>${md(p[0])}：${p[1]} bp</title></circle>`;
-        if(lab||i===n-1) g+=`<text x="${X(i)}" y="${Y(p[1])-7}" text-anchor="middle" fill="${i===n-1?s.c:"#5F656C"}"${i===n-1?' font-weight="700"':""}>${p[1]}</text>`; });
+      pts.forEach((p,i)=>{ g+=`<circle cx="${X(i)}" cy="${Y(p[1])}" r="${i===n-1?3.5:2.5}" fill="${s.c}"/>`;
+        // 最新值放在點的右側，不壓到折線
+        if(i===n-1) g+=`<text x="${X(i)+7}" y="${Y(p[1])+4}" fill="${s.c}" font-weight="700">${p[1]}</text>`;
+        else if(lab) g+=`<text x="${X(i)}" y="${Y(p[1])-7}" text-anchor="middle" fill="#5F656C">${p[1]}</text>`; });
       const first=pts[0][1], cur=pts[n-1][1], d=cur-s.floor;
       // 滑鼠十字線：往底部進度（同紅條，見 prog）
       const pg=v=>Math.round(prog(e,s.k,v)*100);
-      const J={x:pts.map((p,i)=>+X(i).toFixed(1)),y:pts.map(p=>+Y(p[1]).toFixed(1)),v:pts.map(p=>p[1]),d:pts.map(p=>md(p[0])),p:pts.map(p=>pg(p[1])),
+      const J={x:pts.map((p,i)=>+X(i).toFixed(1)),y:pts.map(p=>+Y(p[1]).toFixed(1)),v:pts.map(p=>p[1]),d:pts.map(p=>ymd(p[0])),n:s.n,p:pts.map(p=>pg(p[1])),
         l:pl,r:W-pr,t:pt,b:H-pb,c:s.c};
       g+=`<g class="xh" style="display:none;pointer-events:none"><line class="xv" stroke="#8C9096" stroke-dasharray="3 3"/><line class="xz" stroke="#8C9096" stroke-dasharray="3 3"/>`
         +`<circle r="4.5" fill="#fff" stroke="${s.c}" stroke-width="2"/><rect rx="3" fill="#fff" stroke="#D9D6CF"/><text class="xt1"/><text class="xt2" font-weight="700"/></g>`
         +`<rect x="${pl}" y="0" width="${W-pl}" height="${H}" fill="transparent"/>`;
       return `<div class="sp"><div class="sp-h"><b>${s.n}</b>　<span class="${d>0?"up":"dn"}">${d>0?`距目標 ${d} bp`:"已達目標"}</span></div>`
-        +`<svg class="spsvg" data-j='${JSON.stringify(J)}' viewBox="0 0 ${W} ${H}" font-size="11" font-family="'Noto Sans TC',sans-serif">${g}</svg></div>`;
+        +`<svg class="spsvg" data-j='${JSON.stringify(J)}' viewBox="0 0 ${W} ${H}" font-size="11" font-family="'Noto Sans TC',sans-serif">${g}</svg><div class="ctip"></div></div>`;
     };
     const rowsH=RCV_EVENTS.map(e=>{
       const ip=idx(e.pk), il=idx(e.lo), P=RAW.sox[ip], L=RAW.sox[il];
@@ -787,8 +793,9 @@ fetch("data/overlay.json",{cache:"no-store"}).then(r=>r.json()).then(j=>{
     });
     // 本波的展開表要用到全部已收復事件，最後才組
     document.getElementById("rcvHist").innerHTML=rowsH.map(r=>r.html+(r.e.now?nowRow(r.e):"")).join("");
-    // 利差折線：滑鼠移上去顯示十字虛線＋往底部進度；移走消失
+    // 利差折線：滑鼠移上去顯示十字虛線＋往底部進度＋浮標（日期、bp）；移走消失
     document.querySelectorAll("#rcvHist svg.spsvg").forEach(sv=>{
+      const tip=sv.parentNode.querySelector(".ctip");
       const J=JSON.parse(sv.dataset.j), G=sv.querySelector(".xh"), [lv,lh]=G.querySelectorAll("line"), dot=G.querySelector("circle"),
         box=G.querySelector("rect"), t1=G.querySelector(".xt1"), t2=G.querySelector(".xt2");
       const set=(el,a)=>Object.entries(a).forEach(([k,v])=>el.setAttribute(k,v));
@@ -798,12 +805,17 @@ fetch("data/overlay.json",{cache:"no-store"}).then(r=>r.json()).then(j=>{
         const x=J.x[i], y=J.y[i];
         G.style.display="";
         set(lv,{x1:x,x2:x,y1:J.t,y2:J.b}); set(lh,{x1:J.l,x2:J.r,y1:y,y2:y}); set(dot,{cx:x,cy:y});
-        // 百分比放在水平虛線右端（當天 bp 圖上已標，不另出浮標）
+        // 百分比放在水平虛線右端
         t2.textContent=`${J.p[i]}%`; t2.setAttribute("fill",J.p[i]>=100?"#15803D":"#DC2626");
         const bw=t2.getComputedTextLength()+8, bh=16, bx=J.r+3, by=y-bh/2;
         set(box,{x:bx,y:by,width:bw,height:bh}); set(t2,{x:bx+4,y:by+12});
+        // 浮標：放在資料點旁，右側放不下就翻到左側
+        tip.innerHTML=`<div class="t">${J.d[i]}</div><div class="r" style="--dc:${J.c}"><i>${J.n}</i><b>${J.v[i]} bp</b></div>`;
+        tip.style.display="block";
+        const sr=sv.getBoundingClientRect(), pr=sv.parentNode.getBoundingClientRect(), z=sr.width/sv.viewBox.baseVal.width, px=sr.left-pr.left+x*z, tw=tip.offsetWidth;
+        tip.style.left=Math.max(0,px+12+tw>pr.width?px-12-tw:px+12)+"px"; tip.style.top=Math.max(0,sr.top-pr.top+y*z-tip.offsetHeight-10)+"px";
       });
-      sv.addEventListener("pointerleave",()=>{ G.style.display="none"; });
+      sv.addEventListener("pointerleave",()=>{ G.style.display="none"; tip.style.display="none"; });
     });
     document.querySelectorAll("#rcvHist tr.dvg").forEach(g=>g.addEventListener("click",()=>{ const o=g.classList.toggle("open"); g.nextElementSibling.classList.toggle("fold",!o); }));
   })();
