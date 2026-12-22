@@ -26,6 +26,7 @@
   --good: #0a7d0a;
   --bad: #c43131;
   --group-bg: #f3f2ee;
+  --est-bg: #fbe4ea;
   --group-rule: #b9b8b1;
   --tint-1: rgba(42, 120, 214, 0.16);
   --tint-2: rgba(237, 161, 0, 0.20);
@@ -50,6 +51,7 @@
     --good: #4cc24c;
     --bad: #e66767;
     --group-bg: rgba(255, 255, 255, 0.05);
+    --est-bg: #43272f;
     --group-rule: #5c5b56;
     --tint-1: rgba(57, 135, 229, 0.26);
     --tint-2: rgba(201, 133, 0, 0.28);
@@ -74,6 +76,7 @@
   --good: #4cc24c;
   --bad: #e66767;
   --group-bg: rgba(255, 255, 255, 0.05);
+  --est-bg: #43272f;
   --group-rule: #5c5b56;
   --tint-1: rgba(57, 135, 229, 0.26);
   --tint-2: rgba(201, 133, 0, 0.28);
@@ -136,7 +139,7 @@ table.data td.good { color: var(--good); font-weight: 700; }
 table.data td.bad { color: var(--bad); font-weight: 700; }
 table.data td.flat { color: var(--series-1); font-weight: 700; }
 table.data td.muted { color: var(--text-muted); }
-table.data td.est { color: var(--text-muted); font-weight: 700; }
+table.data td.est { color: var(--text-secondary); font-weight: 700; background: var(--est-bg); }
 table.data tbody.gap + tbody tr:first-child td { border-top: 2px solid var(--group-rule); }
 table.data tbody tr:last-child td { border-bottom: none; }
 table.data td.updated { background: var(--group-bg); }
@@ -453,7 +456,7 @@ footer a { color: inherit; }
     </div>
     <div class="tabs" role="group" aria-label="年度" id="year-tabs"></div>
     <div class="table-wrap" style="margin-top:10px"><table class="data" id="data-table"></table></div>
-    <div class="notes"><p>[註1]：淡黃色月份＝該月有 FOMC 利率會議。</p><p>[註2]：加粗灰色＝模型預估（以當月 CPI、PPI 細項推算，非官方數據），公布後自動換成實際值。</p></div>
+    <div class="notes"><p>[註1]：淡黃色月份＝該月有 FOMC 利率會議。</p><p>[註2]：淡粉色底＝尚未公布，為模型以當月 CPI、PPI 細項推算的預估值，非官方數據；公布後自動換成實際值。</p></div>
   </section>
 
   <section class="card">
