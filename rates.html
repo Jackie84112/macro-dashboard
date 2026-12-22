@@ -559,8 +559,7 @@ function lineEst(key, name, data, color, extra) {
     line(name, data, color, { ...extra, endLabel: { show: false } }),
     { id: "est-" + key, name, type: "line", data: [data[data.length - 1], pt], z: 3,
       showSymbol: true, symbol: (v) => v[0] === pt[0] ? "emptyCircle" : "none", symbolSize: 7,
-      lineStyle: { width: 2, color, type: [4, 4] }, itemStyle: { color },
-      endLabel: endLabel((p) => p.value[1].toFixed(1) + "% 估") },
+      lineStyle: { width: 2, color, type: [4, 4] }, itemStyle: { color } },   // 不標數值，只在浮標顯示
   ];
 }
 function showEstHint(id, on) {
