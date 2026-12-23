@@ -1,0 +1,49 @@
+name: 驗收
+
+# 更新工作一結束就驗收（不靠會延遲的排程）；本機推送本益比後也再驗一次。
+# 規則在 pipeline/verify.py：逐項檢查資料日期，沒更新的當天自動重跑一次，結果寫 data/status.json。
+on:
+  workflow_run:
+    workflows: ["更新資料", "融資槓桿自動更新"]
+    types: [completed]
+  push:
+    branches: [main]
+    paths: ["data/pe.json", "data/pe_sector.json"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+# 自己一組，不佔用更新工作的 repo-push 排隊位置
+concurrency:
+  group: verify
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - run: python pipeline/verify.py
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: 寫回狀態檔
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/status.json
+          if git diff --cached --quiet; then echo "狀態無變動"; exit 0; fi
+          git commit -q -m "驗收 $(TZ=Asia/Taipei date +'%Y-%m-%d %H:%M')"
+          for i in 1 2 3 4; do
+            git pull --rebase -q && git push -q && exit 0
+            sleep 10
+          done
+          exit 1

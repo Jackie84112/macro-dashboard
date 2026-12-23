@@ -31,7 +31,14 @@ def yahoo(symbol: str) -> pd.Series:
     res = r.json()["chart"]["result"][0]
     tz = res["meta"]["exchangeTimezoneName"]
     idx = pd.to_datetime(res["timestamp"], unit="s", utc=True).tz_convert(tz).tz_localize(None).normalize()
-    s = pd.Series(res["indicators"]["quote"][0]["close"], index=idx, dtype="float64").dropna()
+    s = pd.Series(res["indicators"]["quote"][0]["close"], index=idx, dtype="float64")
+    # Yahoo 有時最新一根日線收盤是空值，實際收盤放在 meta：同一天才補，避免把別天的價格填錯日
+    meta = res["meta"]
+    if len(s) and pd.isna(s.iloc[-1]) and meta.get("regularMarketPrice") is not None and meta.get("regularMarketTime"):
+        mday = pd.Timestamp(meta["regularMarketTime"], unit="s", tz="UTC").tz_convert(tz).tz_localize(None).normalize()
+        if mday == s.index[-1]:
+            s.iloc[-1] = float(meta["regularMarketPrice"])
+    s = s.dropna()
     return s.groupby(level=0).last()
 
 
