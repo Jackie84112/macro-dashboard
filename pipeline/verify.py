@@ -87,6 +87,8 @@ def build_items(us, tw):
 
     def add(key, page, name, latest, need, kind, wf=None, note=""):
         ok = None if need is None else (latest is not None and latest >= need)
+        if key == os.environ.get("FORCE_STALE") and ok:   # 測試用：假裝這一項沒更新，驗證重跑流程
+            ok, note = False, "測試：模擬未更新"
         items.append({"key": key, "page": page, "name": name, "latest": latest, "need": need, "ok": ok, "kind": kind, "wf": wf, "note": note})
 
     def safe(fn):

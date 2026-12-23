@@ -10,6 +10,10 @@ on:
     branches: [main]
     paths: ["data/pe.json", "data/pe_sector.json"]
   workflow_dispatch:
+    inputs:
+      force_stale:
+        description: "測試用：假裝某一項沒更新（填項目代號，如 putcall），驗證自動重跑"
+        default: ""
 
 permissions:
   contents: write
@@ -35,6 +39,7 @@ jobs:
       - run: python pipeline/verify.py
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          FORCE_STALE: ${{ inputs.force_stale }}
       - name: 寫回狀態檔
         run: |
           git config user.name "github-actions[bot]"
