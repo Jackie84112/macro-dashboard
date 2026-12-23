@@ -1,6 +1,6 @@
 {
  "date": "2026-12-23",
- "checked": "2026-12-23 14:40",
+ "checked": "2026-12-23 15:07",
  "state": "ok",
  "ref": {
   "us": "2026-12-22",
@@ -97,6 +97,17 @@
    "note": ""
   },
   {
+   "key": "vpvr",
+   "page": "VPVR 回放",
+   "name": "SOXX 日線",
+   "latest": "2026-12-22",
+   "need": "2026-12-22",
+   "ok": true,
+   "kind": "github",
+   "wf": "update-data.yml",
+   "note": ""
+  },
+  {
    "key": "pe",
    "page": "股債信用疊圖",
    "name": "本益比圖",
@@ -123,7 +134,7 @@
    "page": "大盤監控",
    "name": "全部網頁",
    "latest": "2026-12-23 14:22",
-   "need": "2026-12-23 12:30",
+   "need": "2026-12-23 12:57",
    "ok": true,
    "kind": "other",
    "wf": null,
@@ -170,6 +181,14 @@
  },
  "runs": {
   "update-data.yml": [
+   {
+    "id": 51272285163,
+    "status": "completed",
+    "conclusion": "success",
+    "event": "workflow_dispatch",
+    "at": "15:05",
+    "url": "https://github.com/Jackie84112/macro-dashboard/actions/runs/51272285163"
+   },
    {
     "id": 51267277332,
     "status": "completed",
