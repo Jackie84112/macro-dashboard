@@ -218,6 +218,9 @@ def main():
         print("  處理：", a)
     for n in note:
         print("  註：", n)
+    if os.environ.get("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+            f.write("rerun=" + ("true" if any(x["state"] in ("rerun", "running") for x in actions) else "false") + "\n")
     if not DRY:
         OUT.write_text(json.dumps(status, ensure_ascii=False, indent=1), encoding="utf-8")
     if os.environ.get("GITHUB_STEP_SUMMARY"):

@@ -27,7 +27,7 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -36,10 +36,26 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install requests
-      - run: python pipeline/verify.py
+      - id: first
+        run: python pipeline/verify.py
         env:
           GITHUB_TOKEN: ${{ github.token }}
           FORCE_STALE: ${{ inputs.force_stale }}
+      # 驗收自己發動的重跑不會再觸發驗收，所以在這裡等它跑完、拉最新資料再驗一次
+      - name: 等重跑結束再驗一次
+        if: steps.first.outputs.rerun == 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sleep 20
+          for i in $(seq 1 60); do
+            n=$(gh run list -L 20 --json status,workflowName -q '[.[]|select(.status!="completed" and (.workflowName=="更新資料" or .workflowName=="融資槓桿自動更新"))]|length')
+            [ "$n" = "0" ] && break
+            sleep 10
+          done
+          git pull --rebase --autostash -q
+          python pipeline/verify.py
       - name: 寫回狀態檔
         run: |
           git config user.name "github-actions[bot]"
