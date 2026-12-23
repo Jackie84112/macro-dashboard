@@ -55,7 +55,7 @@ jobs:
     timeout-minutes: 15
     env:
       TZ: Asia/Taipei
-      HAS_KEY: ${{ secrets.VPVR_DEPLOY_KEY != '' }}
+      HAS_KEY: ${{ secrets.VPVR_PUSH_TOKEN != '' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -65,7 +65,7 @@ jobs:
         with:
           repository: Jackie84112/vpvr-replay
           path: vpvr
-          ssh-key: ${{ secrets.VPVR_DEPLOY_KEY }}
+          token: ${{ secrets.VPVR_PUSH_TOKEN || github.token }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -84,7 +84,7 @@ jobs:
       - name: 有變動才上傳
         working-directory: vpvr
         run: |
-          if [ "$HAS_KEY" != "true" ]; then echo "尚未設定上傳金鑰：只測試重建，不上傳"; exit 0; fi
+          if [ "$HAS_KEY" != "true" ]; then echo "尚未設定 VPVR_PUSH_TOKEN：只測試重建，不上傳"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data.json index.html
