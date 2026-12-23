@@ -1,0 +1,223 @@
+{
+ "date": "2026-12-23",
+ "checked": "2026-12-23 14:33",
+ "state": "ok",
+ "ref": {
+  "us": "2026-12-22",
+  "us_prev": "2026-12-21",
+  "tw": "2026-12-22"
+ },
+ "items": [
+  {
+   "key": "rates",
+   "page": "貨幣成本",
+   "name": "10 年期殖利率",
+   "latest": "2026-12-22",
+   "need": "2026-12-22",
+   "ok": true,
+   "kind": "github",
+   "wf": "update-data.yml",
+   "note": ""
+  },
+  {
+   "key": "overlay_idx",
+   "page": "股債信用疊圖",
+   "name": "三大指數",
+   "latest": "2026-12-22",
+   "need": "2026-12-22",
+   "ok": true,
+   "kind": "github",
+   "wf": "update-data.yml",
+   "note": ""
+  },
+  {
+   "key": "overlay_oas",
+   "page": "股債信用疊圖",
+   "name": "信用利差（來源晚一個交易日）",
+   "latest": "2026-12-21",
+   "need": "2026-12-21",
+   "ok": true,
+   "kind": "github",
+   "wf": "update-data.yml",
+   "note": ""
+  },
+  {
+   "key": "fedbs",
+   "page": "貨幣成本",
+   "name": "Fed 資產負債表（週資料）",
+   "latest": "2026-12-16",
+   "need": "2026-12-13",
+   "ok": true,
+   "kind": "github",
+   "wf": "update-data.yml",
+   "note": ""
+  },
+  {
+   "key": "putcall",
+   "page": "Put/Call 比率",
+   "name": "Put/Call",
+   "latest": "2026-12-22",
+   "need": "2026-12-22",
+   "ok": true,
+   "kind": "github",
+   "wf": "update-data.yml",
+   "note": ""
+  },
+  {
+   "key": "margin_tw",
+   "page": "台股融資槓桿",
+   "name": "融資維持率",
+   "latest": "2026-12-22",
+   "need": "2026-12-22",
+   "ok": true,
+   "kind": "github",
+   "wf": "update-data.yml",
+   "note": ""
+  },
+  {
+   "key": "labor",
+   "page": "就業狀況",
+   "name": "初領失業金（週資料）",
+   "latest": "2026-12-12",
+   "need": "2026-12-09",
+   "ok": true,
+   "kind": "github",
+   "wf": "update-data.yml",
+   "note": ""
+  },
+  {
+   "key": "margin",
+   "page": "融資槓桿",
+   "name": "指數月線",
+   "latest": "2026-12-22",
+   "need": "2026-12-22",
+   "ok": true,
+   "kind": "github",
+   "wf": "update-margin.yml",
+   "note": ""
+  },
+  {
+   "key": "pe",
+   "page": "股債信用疊圖",
+   "name": "本益比圖",
+   "latest": "2026-12-22",
+   "need": "2026-12-22",
+   "ok": true,
+   "kind": "local",
+   "wf": null,
+   "note": "在使用者電腦上跑，開機後才更新"
+  },
+  {
+   "key": "pe_sector",
+   "page": "股債信用疊圖",
+   "name": "板塊 P/E",
+   "latest": "2026-12-22",
+   "need": "2026-12-22",
+   "ok": true,
+   "kind": "local",
+   "wf": null,
+   "note": "在使用者電腦上跑，開機後才更新"
+  },
+  {
+   "key": "market",
+   "page": "大盤監控",
+   "name": "全部網頁",
+   "latest": "2026-12-23 14:22",
+   "need": "2026-12-23 12:23",
+   "ok": true,
+   "kind": "other",
+   "wf": null,
+   "note": "每小時 17 分更新；這裡只檢查，不重跑"
+  },
+  {
+   "key": "fedwatch",
+   "page": "貨幣成本",
+   "name": "FedWatch",
+   "latest": "最新（2026/12/21）",
+   "need": null,
+   "ok": null,
+   "kind": "manual",
+   "wf": null,
+   "note": ""
+  },
+  {
+   "key": "cds",
+   "page": "股債信用疊圖",
+   "name": "CDS",
+   "latest": "2026-12-22",
+   "need": null,
+   "ok": null,
+   "kind": "manual",
+   "wf": null,
+   "note": ""
+  },
+  {
+   "key": "pe_fwd",
+   "page": "股債信用疊圖",
+   "name": "板塊 Forward P/E",
+   "latest": "2026-12-18",
+   "need": null,
+   "ok": null,
+   "kind": "manual",
+   "wf": null,
+   "note": ""
+  }
+ ],
+ "actions": [],
+ "reruns": {},
+ "runs": {
+  "update-data.yml": [
+   {
+    "id": 51263237944,
+    "status": "completed",
+    "conclusion": "success",
+    "event": "workflow_dispatch",
+    "at": "14:11",
+    "url": "https://github.com/Jackie84112/macro-dashboard/actions/runs/51263237944"
+   },
+   {
+    "id": 51248072152,
+    "status": "completed",
+    "conclusion": "success",
+    "event": "schedule",
+    "at": "12:33",
+    "url": "https://github.com/Jackie84112/macro-dashboard/actions/runs/51248072152"
+   },
+   {
+    "id": 51243407585,
+    "status": "completed",
+    "conclusion": "success",
+    "event": "workflow_dispatch",
+    "at": "12:04",
+    "url": "https://github.com/Jackie84112/macro-dashboard/actions/runs/51243407585"
+   }
+  ],
+  "update-margin.yml": [
+   {
+    "id": 51264583295,
+    "status": "completed",
+    "conclusion": "success",
+    "event": "workflow_dispatch",
+    "at": "14:19",
+    "url": "https://github.com/Jackie84112/macro-dashboard/actions/runs/51264583295"
+   },
+   {
+    "id": 51254365025,
+    "status": "completed",
+    "conclusion": "success",
+    "event": "schedule",
+    "at": "13:14",
+    "url": "https://github.com/Jackie84112/macro-dashboard/actions/runs/51254365025"
+   },
+   {
+    "id": 51243845455,
+    "status": "completed",
+    "conclusion": "success",
+    "event": "workflow_dispatch",
+    "at": "12:06",
+    "url": "https://github.com/Jackie84112/macro-dashboard/actions/runs/51243845455"
+   }
+  ]
+ },
+ "notes": []
+}
