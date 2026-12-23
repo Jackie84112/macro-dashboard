@@ -117,6 +117,17 @@ def build_items(us, tw):
     yr = safe(lambda: load("pipeline/margin/yahoo_raw.json")) or {}
     add("margin", "融資槓桿", "指數月線", yr.get("_fetched"), U0, "github", "update-margin.yml")
 
+    def vpvr():   # 另一個 repo（vpvr-replay），由「更新資料」最後一段重建並上傳
+        h = {"Accept": "application/vnd.github.raw", "User-Agent": "verify"}
+        if os.environ.get("GITHUB_TOKEN"):
+            h["Authorization"] = "Bearer " + os.environ["GITHUB_TOKEN"]
+        r = requests.get("https://api.github.com/repos/Jackie84112/vpvr-replay/contents/data.json", headers=h, timeout=30)
+        if r.status_code in (401, 403, 404):
+            r = requests.get("https://raw.githubusercontent.com/Jackie84112/vpvr-replay/main/data.json", headers=UA, timeout=30)
+        r.raise_for_status()
+        return r.json()["series"][-1]["d"]
+    add("vpvr", "VPVR 回放", "SOXX 日線", safe(vpvr), U0, "github", D)
+
     pe = safe(lambda: load("data/pe.json")) or {}
     add("pe", "股債信用疊圖", "本益比圖", safe(lambda: last_point(pe["series"]["mag7"])), U0, "local", note="在使用者電腦上跑，開機後才更新")
     ps = safe(lambda: load("data/pe_sector.json")) or {}

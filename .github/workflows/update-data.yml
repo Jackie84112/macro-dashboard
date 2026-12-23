@@ -46,3 +46,50 @@ jobs:
             git pull --rebase
             git push
           fi
+
+  # 宏觀資料更新完，接著重建 VPVR 回放網站（另一個 repo：Jackie84112/vpvr-replay，副圖讀本 repo 的資料檔）
+  vpvr:
+    needs: update
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TZ: Asia/Taipei
+      HAS_KEY: ${{ secrets.VPVR_DEPLOY_KEY != '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: 總經網站
+      - uses: actions/checkout@v4
+        with:
+          repository: Jackie84112/vpvr-replay
+          path: vpvr
+          ssh-key: ${{ secrets.VPVR_DEPLOY_KEY }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - name: 抓資料並重建網頁
+        working-directory: vpvr
+        run: |
+          for i in 1 2 3; do
+            python fetch.py && break
+            [ "$i" = 3 ] && exit 1
+            sleep 30
+          done
+          python build_data.py
+          python make_html.py
+          python -c "import json;d=json.load(open('data.json',encoding='utf-8'));print('VPVR 資料至',d['series'][-1]['d'],[(s['ticker'],s['series'][-1]['d']) for s in d['extras']+d['stocks']])"
+      - name: 有變動才上傳
+        working-directory: vpvr
+        run: |
+          if [ "$HAS_KEY" != "true" ]; then echo "尚未設定上傳金鑰：只測試重建，不上傳"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data.json index.html
+          if git diff --cached --quiet; then echo "VPVR 無變動"; exit 0; fi
+          git commit -q -m "資料更新 $(date +%Y-%m-%d)（自動）"
+          git pull --rebase -q
+          git push -q
+
