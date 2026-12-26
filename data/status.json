@@ -1,6 +1,6 @@
 {
- "date": "2026-12-25",
- "checked": "2026-12-25 13:03",
+ "date": "2026-12-26",
+ "checked": "2026-12-26 08:31",
  "state": "failed",
  "ref": {
   "us": "2026-12-24",
@@ -46,7 +46,7 @@
    "page": "貨幣成本",
    "name": "Fed 資產負債表（週資料）",
    "latest": "2026-12-16",
-   "need": "2026-12-15",
+   "need": "2026-12-16",
    "ok": true,
    "kind": "github",
    "wf": "update-data.yml",
@@ -79,7 +79,7 @@
    "page": "就業狀況",
    "name": "初領失業金（週資料）",
    "latest": "2026-12-19",
-   "need": "2026-12-11",
+   "need": "2026-12-12",
    "ok": true,
    "kind": "github",
    "wf": "update-data.yml",
@@ -133,8 +133,8 @@
    "key": "market",
    "page": "大盤監控",
    "name": "全部網頁",
-   "latest": "2026-12-25 12:17",
-   "need": "2026-12-25 10:53",
+   "latest": "2026-12-26 08:17",
+   "need": "2026-12-26 06:21",
    "ok": true,
    "kind": "other",
    "wf": null,
@@ -175,54 +175,19 @@
   }
  ],
  "actions": [],
- "reruns": {
-  "update-data.yml": 1
- },
+ "reruns": {},
  "runs": {
   "update-data.yml": [
    {
-    "id": 51723737124,
-    "status": "completed",
-    "conclusion": "success",
-    "event": "schedule",
-    "at": "12:21",
-    "url": "https://github.com/Jackie84112/macro-dashboard/actions/runs/51723737124"
-   },
-   {
-    "id": 51694525669,
-    "status": "completed",
-    "conclusion": "success",
-    "event": "workflow_dispatch",
-    "at": "08:31",
-    "url": "https://github.com/Jackie84112/macro-dashboard/actions/runs/51694525669"
-   },
-   {
-    "id": 51694314658,
+    "id": 51871093356,
     "status": "completed",
     "conclusion": "success",
     "event": "workflow_dispatch",
     "at": "08:30",
-    "url": "https://github.com/Jackie84112/macro-dashboard/actions/runs/51694314658"
+    "url": "https://github.com/Jackie84112/macro-dashboard/actions/runs/51871093356"
    }
   ],
-  "update-margin.yml": [
-   {
-    "id": 51728859556,
-    "status": "completed",
-    "conclusion": "success",
-    "event": "schedule",
-    "at": "13:03",
-    "url": "https://github.com/Jackie84112/macro-dashboard/actions/runs/51728859556"
-   },
-   {
-    "id": 51694698128,
-    "status": "completed",
-    "conclusion": "success",
-    "event": "workflow_dispatch",
-    "at": "08:33",
-    "url": "https://github.com/Jackie84112/macro-dashboard/actions/runs/51694698128"
-   }
-  ]
+  "update-margin.yml": []
  },
  "notes": []
 }
