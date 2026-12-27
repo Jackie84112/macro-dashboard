@@ -1,6 +1,6 @@
 {
- "date": "2026-12-26",
- "checked": "2026-12-26 13:01",
+ "date": "2026-12-27",
+ "checked": "2026-12-27 08:33",
  "state": "failed",
  "ref": {
   "us": "2026-12-24",
@@ -46,11 +46,12 @@
    "page": "貨幣成本",
    "name": "Fed 資產負債表（週資料）",
    "latest": "2026-12-16",
-   "need": "2026-12-16",
-   "ok": true,
+   "need": "2026-12-17",
+   "ok": false,
    "kind": "github",
    "wf": "update-data.yml",
-   "note": ""
+   "note": "",
+   "state": "failed"
   },
   {
    "key": "putcall",
@@ -79,7 +80,7 @@
    "page": "就業狀況",
    "name": "初領失業金（週資料）",
    "latest": "2026-12-19",
-   "need": "2026-12-12",
+   "need": "2026-12-13",
    "ok": true,
    "kind": "github",
    "wf": "update-data.yml",
@@ -133,12 +134,12 @@
    "key": "market",
    "page": "大盤監控",
    "name": "全部網頁",
-   "latest": "2026-12-26 12:17",
-   "need": "2026-12-26 10:51",
-   "ok": true,
+   "latest": null,
+   "need": null,
+   "ok": null,
    "kind": "other",
    "wf": null,
-   "note": "每小時 17 分更新；這裡只檢查，不重跑"
+   "note": "週日不更新"
   },
   {
    "key": "fedwatch",
@@ -174,45 +175,38 @@
    "note": ""
   }
  ],
- "actions": [],
- "reruns": {},
+ "actions": [
+  {
+   "wf": "update-data.yml",
+   "state": "failed",
+   "items": [
+    "fedbs"
+   ]
+  }
+ ],
+ "reruns": {
+  "update-data.yml": 1
+ },
  "runs": {
   "update-data.yml": [
    {
-    "id": 51895843638,
+    "id": 52031937196,
     "status": "completed",
     "conclusion": "success",
-    "event": "schedule",
-    "at": "12:19",
-    "url": "https://github.com/Jackie84112/macro-dashboard/actions/runs/51895843638"
+    "event": "workflow_dispatch",
+    "at": "08:31",
+    "url": "https://github.com/Jackie84112/macro-dashboard/actions/runs/52031937196"
    },
    {
-    "id": 51871093356,
+    "id": 52031749807,
     "status": "completed",
     "conclusion": "success",
     "event": "workflow_dispatch",
     "at": "08:30",
-    "url": "https://github.com/Jackie84112/macro-dashboard/actions/runs/51871093356"
+    "url": "https://github.com/Jackie84112/macro-dashboard/actions/runs/52031749807"
    }
   ],
-  "update-margin.yml": [
-   {
-    "id": 51900165440,
-    "status": "completed",
-    "conclusion": "success",
-    "event": "schedule",
-    "at": "13:01",
-    "url": "https://github.com/Jackie84112/macro-dashboard/actions/runs/51900165440"
-   },
-   {
-    "id": 51871428105,
-    "status": "completed",
-    "conclusion": "success",
-    "event": "workflow_dispatch",
-    "at": "08:33",
-    "url": "https://github.com/Jackie84112/macro-dashboard/actions/runs/51871428105"
-   }
-  ]
+  "update-margin.yml": []
  },
  "notes": []
 }
