@@ -353,7 +353,7 @@ footer a { color: inherit; }
       </div>
       <div class="stat" id="stat-yields"></div>
     </div>
-    <div class="chart tall" id="chart-yields" role="img" aria-label="2 年與 10 年期公債殖利率與費城半導體指數折線圖"></div>
+    <div class="chart tall" id="chart-yields" style="height:480px" role="img" aria-label="2 年與 10 年期公債殖利率與費城半導體指數折線圖"></div>
   </section>
 
   <section class="card">
@@ -825,7 +825,7 @@ function renderYields() {
 }
 
 // 殖利率與 SOX 分上下兩個區帶、不重疊（兩軸都在左側，刻度各顯示在自己的區帶，右側留給線尾數字）：依目前可見範圍算兩軸 min/max；
-// 殖利率（含聯準利率色帶）佔下方約 55%，SOX 佔上方約 33%，中間留白；軸標籤只顯示各自區帶內的刻度
+// 殖利率（含聯準利率色帶）佔下方約 50%，SOX 佔上方約 46%（2026-12-28 使用者要靠近、起伏更大），中間只留小縫；軸標籤只顯示各自區帶內的刻度
 function yieldsLayout() {
   if (!DATA.sox || !DATA.sox.length) return;
   const opt = charts.yields.getOption(), dz = opt.dataZoom[0], sel = (opt.legend[0] || {}).selected || {};
@@ -845,10 +845,10 @@ function yieldsLayout() {
   }
   const yLo = Math.min(...yv), yHi = Math.max(...yv), yr = (yHi - yLo) || 0.5;
   const sLo = Math.min(...sv), sHi = Math.max(...sv), sr = (sHi - sLo) || 1;
-  // 殖利率：下方 0–55%；SOX：上方 64–97%
-  const yMin = yLo - yr * 0.04, yMax = yMin + (yHi + yr * 0.02 - yMin) / 0.55;
-  const sSpan = sr / 0.33, sMin = sLo - sSpan * 0.64, sMax = sMin + sSpan;
-  const yTop = yHi + yr * 0.08, sBot = sLo - sr * 0.08;
+  // 殖利率：下方 0–50%；SOX：上方 52–98%
+  const yMin = yLo - yr * 0.04, yMax = yMin + (yHi + yr * 0.02 - yMin) / 0.50;
+  const sSpan = sr / 0.46, sMin = sLo - sSpan * 0.52, sMax = sMin + sSpan;
+  const yTop = yHi + yr * 0.04, sBot = sLo - sr * 0.04;
   charts.yields.setOption({ yAxis: [
     { min: yMin, max: yMax, axisLabel: { formatter: (v) => v > yTop ? "" : (Number.isInteger(v) ? String(v) : v.toFixed(1)) } },
     { min: sMin, max: sMax, show: true, axisLabel: { formatter: (v) => v < sBot ? "" : Math.round(v).toLocaleString("en-US") } },
