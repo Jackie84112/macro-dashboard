@@ -293,6 +293,12 @@ def main() -> None:
     }
     # 那斯達克只畫趨勢，改週資料（週五收盤）縮小檔案
     nasdaq = fred("NASDAQCOM").resample("W-FRI").last().dropna()
+    # 費城半導體指數：疊在公債殖利率圖（右軸、上方獨立區帶）；抓不到時沿用上一版
+    try:
+        sox = points(yahoo("^SOX").round(2), 2)
+    except Exception as e:
+        print("^SOX 抓取失敗，沿用上一版：", e)
+        sox = json.loads(OUT.read_text(encoding="utf-8")).get("sox", []) if OUT.exists() else []
 
     def pts(s: pd.Series, digits: int) -> list:
         # 月資料的 PeriodIndex 轉回月初日期
@@ -314,6 +320,7 @@ def main() -> None:
         **{k: points(v, 2) for k, v in daily.items() if not k.startswith("oas_")},
         **{k: points(v, 0) for k, v in daily.items() if k.startswith("oas_")},
         "nasdaq": points(nasdaq, 0),
+        "sox": sox,
     }
     write_overlay(daily)
 

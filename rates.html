@@ -349,11 +349,11 @@ footer a { color: inherit; }
     <div class="card-head">
       <div>
         <h3>2 年 vs 10 年期公債殖利率</h3>
-        <p class="desc">日資料，單位 %。灰色帶為聯準利率目標區間。</p>
+        <p class="desc">日資料，單位 %。灰色帶為聯準利率目標區間。上方灰線為費城半導體指數（SOX，刻度在左側上半）。</p>
       </div>
       <div class="stat" id="stat-yields"></div>
     </div>
-    <div class="chart" id="chart-yields" role="img" aria-label="2 年與 10 年期公債殖利率折線圖"></div>
+    <div class="chart tall" id="chart-yields" role="img" aria-label="2 年與 10 年期公債殖利率與費城半導體指數折線圖"></div>
   </section>
 
   <section class="card">
@@ -472,7 +472,7 @@ footer a { color: inherit; }
   <footer>
     <div id="updated"></div>
     <div id="changes"></div>
-    <div>資料來源：<a href="https://fred.stlouisfed.org/" target="_blank" rel="noopener">FRED</a>（CPIAUCNS、CPILFENS、CPILFESL、PCEPI、PCEPILFE、PCETRIM12M159SFRBDAL、PPIFID、PPIFES、DFEDTARU、DFEDTARL、FEDTARMD、FEDTARMDLR、DGS2、DGS10、NASDAQCOM、BAMLH0A1HYBBEY、BAMLH0A2HYBEY、BAMLH0A3HYCEY、BAMLC0A1CAAA、BAMLC0A2CAA、BAMLC0A3CA、BAMLC0A4CBBB、BAMLC0A0CM、BAMLH0A1HYBB、BAMLH0A2HYB、BAMLH0A3HYC、BAMLH0A0HYM2）；<a href="https://home.treasury.gov/resource-center/data-chart-center/interest-rates" target="_blank" rel="noopener">美國財政部</a>（2 年、10 年殖利率最近幾日）；<a href="https://finance.yahoo.com/quote/CL%3DF/" target="_blank" rel="noopener">Yahoo Finance</a>（WTI 期貨 CL=F）；<a href="https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm" target="_blank" rel="noopener">Fed SEP</a>；<a href="https://www.cmegroup.com/markets/interest-rates/cme-fedwatch-tool.html" target="_blank" rel="noopener">CME FedWatch</a>（手動）；CDS：財經M平方（手動）；發布日：BLS、BEA、Fed。每個工作日自動更新。</div>
+    <div>資料來源：<a href="https://fred.stlouisfed.org/" target="_blank" rel="noopener">FRED</a>（CPIAUCNS、CPILFENS、CPILFESL、PCEPI、PCEPILFE、PCETRIM12M159SFRBDAL、PPIFID、PPIFES、DFEDTARU、DFEDTARL、FEDTARMD、FEDTARMDLR、DGS2、DGS10、NASDAQCOM、BAMLH0A1HYBBEY、BAMLH0A2HYBEY、BAMLH0A3HYCEY、BAMLC0A1CAAA、BAMLC0A2CAA、BAMLC0A3CA、BAMLC0A4CBBB、BAMLC0A0CM、BAMLH0A1HYBB、BAMLH0A2HYB、BAMLH0A3HYC、BAMLH0A0HYM2）；<a href="https://home.treasury.gov/resource-center/data-chart-center/interest-rates" target="_blank" rel="noopener">美國財政部</a>（2 年、10 年殖利率最近幾日）；<a href="https://finance.yahoo.com/quote/CL%3DF/" target="_blank" rel="noopener">Yahoo Finance</a>（WTI 期貨 CL=F、費城半導體指數 ^SOX）；<a href="https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm" target="_blank" rel="noopener">Fed SEP</a>；<a href="https://www.cmegroup.com/markets/interest-rates/cme-fedwatch-tool.html" target="_blank" rel="noopener">CME FedWatch</a>（手動）；CDS：財經M平方（手動）；發布日：BLS、BEA、Fed。每個工作日自動更新。</div>
   </footer>
 </main>
 
@@ -799,16 +799,60 @@ function renderYields() {
   charts.yields.setOption(base({
     legend: legend(),
     tooltip: { ...base().tooltip, formatter: (p) => {
-      const d = p[0].value[0];
-      return multiTip(fmtDay, "%", 2)(p) + `<br>聯準利率 ${ffrAt(DATA.ffr_lower, d).toFixed(2)}–${ffrAt(U, d).toFixed(2)}%`;
+      const d = p[0].value[0], ys = p.filter(x => x.seriesName !== "費城半導體 SOX"), sx = p.find(x => x.seriesName === "費城半導體 SOX");
+      return (ys.length ? multiTip(fmtDay, "%", 2)(ys) : fmtDay(d)) +
+        (sx && sx.value ? `<br>${sx.marker}費城半導體 SOX <b>${sx.value[1].toLocaleString("en-US", { maximumFractionDigits: 0 })}</b>` : "") +
+        `<br>聯準利率 ${ffrAt(DATA.ffr_lower, d).toFixed(2)}–${ffrAt(U, d).toFixed(2)}%`;
     } },
+    yAxis: [{ ...base().yAxis }, { ...base().yAxis, position: "left", splitLine: { show: false },
+      axisLabel: { color: css("--text-muted"), formatter: (v) => Math.round(v).toLocaleString("en-US") } }],
+    grid: { left: 8, right: 64, top: 36, bottom: 28, containLabel: true },
     series: [
       line("2 年期", a, css("--series-1"), {
         markArea: { silent: true, itemStyle: { color: css("--band-neutral") },
           label: { show: false }, data: band } }),
       line("10 年期", b, css("--series-2"), { markLine: weekLine() }),
+      ...(DATA.sox && DATA.sox.length ? [line("費城半導體 SOX", DATA.sox, css("--text-secondary"), { yAxisIndex: 1,
+        lineStyle: { width: 1.5, color: css("--text-secondary") },
+        endLabel: endLabel((p) => Math.round(p.value[1]).toLocaleString("en-US")) })] : []),
     ],
   }), true);
+  if (!charts.yields.__soxBound) {
+    charts.yields.__soxBound = true;
+    charts.yields.on("dataZoom", yieldsLayout);
+    charts.yields.on("legendselectchanged", yieldsLayout);
+  }
+}
+
+// 殖利率與 SOX 分上下兩個區帶、不重疊（兩軸都在左側，刻度各顯示在自己的區帶，右側留給線尾數字）：依目前可見範圍算兩軸 min/max；
+// 殖利率（含聯準利率色帶）佔下方約 55%，SOX 佔上方約 33%，中間留白；軸標籤只顯示各自區帶內的刻度
+function yieldsLayout() {
+  if (!DATA.sox || !DATA.sox.length) return;
+  const opt = charts.yields.getOption(), dz = opt.dataZoom[0], sel = (opt.legend[0] || {}).selected || {};
+  const all = DATA.dgs10, t0 = all[0][0], t1 = all[all.length - 1][0];
+  const ms = (v) => typeof v === "number" ? v : Date.parse(v);
+  const lo = dz.startValue != null ? ms(dz.startValue) : Date.parse(t0), hi = dz.endValue != null ? ms(dz.endValue) : Date.parse(t1);
+  const inR = (s) => s.filter(x => { const t = Date.parse(x[0]); return t >= lo && t <= hi; }).map(x => x[1]);
+  const yv = [...inR(DATA.dgs2), ...inR(DATA.dgs10)];
+  const ffr = all.filter(x => { const t = Date.parse(x[0]); return t >= lo && t <= hi; }).map(x => x[0]);
+  ffr.forEach(d => { yv.push(ffrAt(DATA.ffr_lower, d), ffrAt(DATA.ffr_upper, d)); });
+  const sv = inR(DATA.sox);
+  const soxOn = sel["費城半導體 SOX"] !== false;
+  if (!yv.length || !sv.length || !soxOn) {
+    charts.yields.setOption({ yAxis: [{ min: null, max: null, axisLabel: { formatter: (v) => Number.isInteger(v) ? String(v) : v.toFixed(1) } },
+      { min: null, max: null, show: soxOn }] });
+    return;
+  }
+  const yLo = Math.min(...yv), yHi = Math.max(...yv), yr = (yHi - yLo) || 0.5;
+  const sLo = Math.min(...sv), sHi = Math.max(...sv), sr = (sHi - sLo) || 1;
+  // 殖利率：下方 0–55%；SOX：上方 64–97%
+  const yMin = yLo - yr * 0.04, yMax = yMin + (yHi + yr * 0.02 - yMin) / 0.55;
+  const sSpan = sr / 0.33, sMin = sLo - sSpan * 0.64, sMax = sMin + sSpan;
+  const yTop = yHi + yr * 0.08, sBot = sLo - sr * 0.08;
+  charts.yields.setOption({ yAxis: [
+    { min: yMin, max: yMax, axisLabel: { formatter: (v) => v > yTop ? "" : (Number.isInteger(v) ? String(v) : v.toFixed(1)) } },
+    { min: sMin, max: sMax, show: true, axisLabel: { formatter: (v) => v < sBot ? "" : Math.round(v).toLocaleString("en-US") } },
+  ] });
 }
 
 function weekly(s) {
@@ -1037,6 +1081,7 @@ function applyRange() {
       ? { type: "dataZoom", startValue: start, end: 100 }
       : { type: "dataZoom", start: 0, end: 100 });
     if (k === "oas") { oasStart = start; relayoutOas(); }
+    if (k === "yields") yieldsLayout();
   }
 }
 
