@@ -1,6 +1,6 @@
 {
  "date": "2026-12-28",
- "checked": "2026-12-28 08:46",
+ "checked": "2026-12-28 08:57",
  "state": "failed",
  "ref": {
   "us": "2026-12-24",
@@ -112,9 +112,9 @@
    "key": "pe",
    "page": "股債信用疊圖",
    "name": "本益比圖",
-   "latest": "2026-12-23",
+   "latest": "2026-12-24",
    "need": "2026-12-24",
-   "ok": false,
+   "ok": true,
    "kind": "local",
    "wf": null,
    "note": "在使用者電腦上跑，開機後才更新"
@@ -123,9 +123,9 @@
    "key": "pe_sector",
    "page": "股債信用疊圖",
    "name": "板塊 P/E",
-   "latest": "2026-12-22",
+   "latest": "2026-12-24",
    "need": "2026-12-24",
-   "ok": false,
+   "ok": true,
    "kind": "local",
    "wf": null,
    "note": "在使用者電腦上跑，開機後才更新"
@@ -134,8 +134,8 @@
    "key": "market",
    "page": "大盤監控",
    "name": "全部網頁",
-   "latest": "2026-12-28 08:17",
-   "need": "2026-12-28 06:36",
+   "latest": "2026-12-28 08:49",
+   "need": "2026-12-28 06:47",
    "ok": true,
    "kind": "other",
    "wf": null,
