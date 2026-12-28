@@ -798,7 +798,10 @@ function renderYields() {
   ]);
   charts.yields.setOption(base({
     legend: legend(),
-    tooltip: { ...base().tooltip, formatter: (p) => {
+    // 提示框縮成約一半面積（2026-12-28 使用者要求）：字 13→9、內距與色點同比縮小
+    tooltip: { ...base().tooltip, padding: [3, 6], textStyle: { ...base().tooltip.textStyle, fontSize: 9 },
+      extraCssText: "line-height:1.35;", formatter: (p) => {
+      p = p.map(x => ({ ...x, marker: typeof x.marker === "string" ? x.marker.replace(/width:10px;height:10px/, "width:6px;height:6px").replace(/margin-right:5px/, "margin-right:3px") : x.marker }));
       const d = p[0].value[0], ys = p.filter(x => x.seriesName !== "費城半導體 SOX"), sx = p.find(x => x.seriesName === "費城半導體 SOX");
       return (ys.length ? multiTip(fmtDay, "%", 2)(ys) : fmtDay(d)) +
         (sx && sx.value ? `<br>${sx.marker}費城半導體 SOX <b>${sx.value[1].toLocaleString("en-US", { maximumFractionDigits: 0 })}</b>` : "") +
