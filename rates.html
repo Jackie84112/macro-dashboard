@@ -798,9 +798,19 @@ function renderYields() {
   ]);
   charts.yields.setOption(base({
     legend: legend(),
-    // 提示框縮成約一半面積（2026-12-28 使用者要求）：字 13→9、內距與色點同比縮小
-    tooltip: { ...base().tooltip, padding: [3, 6], textStyle: { ...base().tooltip.textStyle, fontSize: 9 },
-      extraCssText: "line-height:1.35;", formatter: (p) => {
+    // 提示框縮小（2026-12-28 使用者要求）：內距與色點同比縮小
+    // 9px 太糊（2026-12-28）：改 10px＋字重 500，位置取整數像素（ECharts 用 translate 定位，小數像素會讓字發糊）
+    tooltip: { ...base().tooltip, padding: [3, 6], textStyle: { ...base().tooltip.textStyle, fontSize: 10, fontWeight: 500 },
+      transitionDuration: 0,
+      extraCssText: "line-height:1.4;-webkit-font-smoothing:antialiased;text-rendering:geometricPrecision;",
+      position: (pt, _p, _d, _r, size) => {
+        const [w, h] = size.contentSize, [W, H] = size.viewSize;
+        let x = pt[0] + 14, y = pt[1] - h / 2;
+        if (x + w > W) x = pt[0] - w - 14;
+        y = Math.max(0, Math.min(y, H - h));
+        return [Math.round(x), Math.round(y)];
+      },
+      formatter: (p) => {
       p = p.map(x => ({ ...x, marker: typeof x.marker === "string" ? x.marker.replace(/width:10px;height:10px/, "width:6px;height:6px").replace(/margin-right:5px/, "margin-right:3px") : x.marker }));
       const d = p[0].value[0], ys = p.filter(x => x.seriesName !== "費城半導體 SOX"), sx = p.find(x => x.seriesName === "費城半導體 SOX");
       return (ys.length ? multiTip(fmtDay, "%", 2)(ys) : fmtDay(d)) +
