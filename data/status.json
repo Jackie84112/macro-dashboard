@@ -134,7 +134,7 @@
    "key": "market",
    "page": "大盤監控",
    "name": "全部網頁",
-   "latest": "2026-12-29 08:18",
+   "latest": "2026-12-29 08:45",
    "need": "2026-12-29 06:36",
    "ok": true,
    "kind": "other",
@@ -215,6 +215,14 @@
    }
   ],
   "update-margin.yml": [
+   {
+    "id": 52419583708,
+    "status": "completed",
+    "conclusion": "success",
+    "event": "workflow_dispatch",
+    "at": "08:46",
+    "url": "https://github.com/Jackie84112/macro-dashboard/actions/runs/52419583708"
+   },
    {
     "id": 52417769779,
     "status": "completed",
