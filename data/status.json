@@ -1,6 +1,6 @@
 {
  "date": "2026-12-30",
- "checked": "2026-12-30 09:19",
+ "checked": "2026-12-30 09:20",
  "state": "failed",
  "ref": {
   "us": "2026-12-29",
@@ -135,7 +135,7 @@
    "page": "大盤監控",
    "name": "全部網頁",
    "latest": "2026-12-30 09:19",
-   "need": "2026-12-30 07:09",
+   "need": "2026-12-30 07:10",
    "ok": true,
    "kind": "other",
    "wf": null,
@@ -215,6 +215,14 @@
    }
   ],
   "update-margin.yml": [
+   {
+    "id": 52653566387,
+    "status": "completed",
+    "conclusion": "success",
+    "event": "workflow_dispatch",
+    "at": "09:19",
+    "url": "https://github.com/Jackie84112/macro-dashboard/actions/runs/52653566387"
+   },
    {
     "id": 52646724532,
     "status": "completed",
