@@ -1,6 +1,6 @@
 {
  "date": "2026-12-30",
- "checked": "2026-12-30 08:34",
+ "checked": "2026-12-30 09:19",
  "state": "failed",
  "ref": {
   "us": "2026-12-29",
@@ -134,8 +134,8 @@
    "key": "market",
    "page": "大盤監控",
    "name": "全部網頁",
-   "latest": "2026-12-30 08:18",
-   "need": "2026-12-30 06:24",
+   "latest": "2026-12-30 09:19",
+   "need": "2026-12-30 07:09",
    "ok": true,
    "kind": "other",
    "wf": null,
@@ -189,6 +189,14 @@
  },
  "runs": {
   "update-data.yml": [
+   {
+    "id": 52653333662,
+    "status": "completed",
+    "conclusion": "success",
+    "event": "workflow_dispatch",
+    "at": "09:18",
+    "url": "https://github.com/Jackie84112/macro-dashboard/actions/runs/52653333662"
+   },
    {
     "id": 52646565122,
     "status": "completed",
