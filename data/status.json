@@ -1,19 +1,19 @@
 {
- "date": "2026-12-29",
- "checked": "2026-12-29 14:23",
- "state": "ok",
+ "date": "2026-12-30",
+ "checked": "2026-12-30 08:33",
+ "state": "failed",
  "ref": {
-  "us": "2026-12-28",
-  "us_prev": "2026-12-24",
-  "tw": "2026-12-28"
+  "us": "2026-12-29",
+  "us_prev": "2026-12-28",
+  "tw": "2026-12-29"
  },
  "items": [
   {
    "key": "rates",
    "page": "貨幣成本",
    "name": "10 年期殖利率",
-   "latest": "2026-12-28",
-   "need": "2026-12-28",
+   "latest": "2026-12-29",
+   "need": "2026-12-29",
    "ok": true,
    "kind": "github",
    "wf": "update-data.yml",
@@ -23,8 +23,8 @@
    "key": "overlay_idx",
    "page": "股債信用疊圖",
    "name": "三大指數",
-   "latest": "2026-12-28",
-   "need": "2026-12-28",
+   "latest": "2026-12-29",
+   "need": "2026-12-29",
    "ok": true,
    "kind": "github",
    "wf": "update-data.yml",
@@ -34,8 +34,8 @@
    "key": "overlay_oas",
    "page": "股債信用疊圖",
    "name": "信用利差（來源晚一個交易日）",
-   "latest": "2026-12-24",
-   "need": "2026-12-24",
+   "latest": "2026-12-28",
+   "need": "2026-12-28",
    "ok": true,
    "kind": "github",
    "wf": "update-data.yml",
@@ -46,7 +46,7 @@
    "page": "貨幣成本",
    "name": "Fed 資產負債表（週資料）",
    "latest": "2026-12-23",
-   "need": "2026-12-19",
+   "need": "2026-12-20",
    "ok": true,
    "kind": "github",
    "wf": "update-data.yml",
@@ -57,18 +57,19 @@
    "page": "Put/Call 比率",
    "name": "Put/Call",
    "latest": "2026-12-28",
-   "need": "2026-12-28",
-   "ok": true,
+   "need": "2026-12-29",
+   "ok": false,
    "kind": "github",
    "wf": "update-data.yml",
-   "note": ""
+   "note": "",
+   "state": "failed"
   },
   {
    "key": "margin_tw",
    "page": "台股融資槓桿",
    "name": "融資維持率",
-   "latest": "2026-12-28",
-   "need": "2026-12-28",
+   "latest": "2026-12-29",
+   "need": "2026-12-29",
    "ok": true,
    "kind": "github",
    "wf": "update-data.yml",
@@ -79,7 +80,7 @@
    "page": "就業狀況",
    "name": "初領失業金（週資料）",
    "latest": "2026-12-19",
-   "need": "2026-12-15",
+   "need": "2026-12-16",
    "ok": true,
    "kind": "github",
    "wf": "update-data.yml",
@@ -89,8 +90,8 @@
    "key": "margin",
    "page": "融資槓桿",
    "name": "指數月線",
-   "latest": "2026-12-28",
-   "need": "2026-12-28",
+   "latest": "2026-12-29",
+   "need": "2026-12-29",
    "ok": true,
    "kind": "github",
    "wf": "update-margin.yml",
@@ -100,8 +101,8 @@
    "key": "vpvr",
    "page": "VPVR 回放",
    "name": "SOXX 日線",
-   "latest": "2026-12-28",
-   "need": "2026-12-28",
+   "latest": "2026-12-29",
+   "need": "2026-12-29",
    "ok": true,
    "kind": "github",
    "wf": "update-data.yml",
@@ -112,8 +113,8 @@
    "page": "股債信用疊圖",
    "name": "本益比圖",
    "latest": "2026-12-28",
-   "need": "2026-12-28",
-   "ok": true,
+   "need": "2026-12-29",
+   "ok": false,
    "kind": "local",
    "wf": null,
    "note": "在使用者電腦上跑，開機後才更新"
@@ -123,8 +124,8 @@
    "page": "股債信用疊圖",
    "name": "板塊 P/E",
    "latest": "2026-12-28",
-   "need": "2026-12-28",
-   "ok": true,
+   "need": "2026-12-29",
+   "ok": false,
    "kind": "local",
    "wf": null,
    "note": "在使用者電腦上跑，開機後才更新"
@@ -133,8 +134,8 @@
    "key": "market",
    "page": "大盤監控",
    "name": "全部網頁",
-   "latest": "2026-12-29 14:17",
-   "need": "2026-12-29 12:13",
+   "latest": "2026-12-30 08:18",
+   "need": "2026-12-30 06:23",
    "ok": true,
    "kind": "other",
    "wf": null,
@@ -174,69 +175,45 @@
    "note": ""
   }
  ],
- "actions": [],
+ "actions": [
+  {
+   "wf": "update-data.yml",
+   "state": "failed",
+   "items": [
+    "putcall"
+   ]
+  }
+ ],
  "reruns": {
   "update-data.yml": 1
  },
  "runs": {
   "update-data.yml": [
    {
-    "id": 52458477226,
-    "status": "completed",
-    "conclusion": "success",
-    "event": "schedule",
-    "at": "13:42",
-    "url": "https://github.com/Jackie84112/macro-dashboard/actions/runs/52458477226"
-   },
-   {
-    "id": 52419340401,
+    "id": 52646565122,
     "status": "completed",
     "conclusion": "success",
     "event": "workflow_dispatch",
-    "at": "08:44",
-    "url": "https://github.com/Jackie84112/macro-dashboard/actions/runs/52419340401"
+    "at": "08:32",
+    "url": "https://github.com/Jackie84112/macro-dashboard/actions/runs/52646565122"
    },
    {
-    "id": 52418877359,
-    "status": "completed",
-    "conclusion": "success",
-    "event": "workflow_dispatch",
-    "at": "08:41",
-    "url": "https://github.com/Jackie84112/macro-dashboard/actions/runs/52418877359"
-   },
-   {
-    "id": 52417360093,
+    "id": 52646288965,
     "status": "completed",
     "conclusion": "success",
     "event": "workflow_dispatch",
     "at": "08:30",
-    "url": "https://github.com/Jackie84112/macro-dashboard/actions/runs/52417360093"
+    "url": "https://github.com/Jackie84112/macro-dashboard/actions/runs/52646288965"
    }
   ],
   "update-margin.yml": [
    {
-    "id": 52463793653,
-    "status": "completed",
-    "conclusion": "success",
-    "event": "schedule",
-    "at": "14:22",
-    "url": "https://github.com/Jackie84112/macro-dashboard/actions/runs/52463793653"
-   },
-   {
-    "id": 52419583708,
-    "status": "completed",
-    "conclusion": "success",
-    "event": "workflow_dispatch",
-    "at": "08:46",
-    "url": "https://github.com/Jackie84112/macro-dashboard/actions/runs/52419583708"
-   },
-   {
-    "id": 52417769779,
+    "id": 52646724532,
     "status": "completed",
     "conclusion": "success",
     "event": "workflow_dispatch",
     "at": "08:33",
-    "url": "https://github.com/Jackie84112/macro-dashboard/actions/runs/52417769779"
+    "url": "https://github.com/Jackie84112/macro-dashboard/actions/runs/52646724532"
    }
   ]
  },
