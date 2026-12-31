@@ -1,6 +1,6 @@
 {
  "date": "2026-12-31",
- "checked": "2026-12-31 08:33",
+ "checked": "2026-12-31 12:49",
  "state": "failed",
  "ref": {
   "us": "2026-12-30",
@@ -56,13 +56,12 @@
    "key": "putcall",
    "page": "Put/Call 比率",
    "name": "Put/Call",
-   "latest": "2026-12-29",
+   "latest": "2026-12-30",
    "need": "2026-12-30",
-   "ok": false,
+   "ok": true,
    "kind": "github",
    "wf": "update-data.yml",
-   "note": "",
-   "state": "failed"
+   "note": ""
   },
   {
    "key": "margin_tw",
@@ -134,8 +133,8 @@
    "key": "market",
    "page": "大盤監控",
    "name": "全部網頁",
-   "latest": "2026-12-31 08:17",
-   "need": "2026-12-31 06:23",
+   "latest": "2026-12-31 12:17",
+   "need": "2026-12-31 10:39",
    "ok": true,
    "kind": "other",
    "wf": null,
@@ -175,20 +174,20 @@
    "note": ""
   }
  ],
- "actions": [
-  {
-   "wf": "update-data.yml",
-   "state": "failed",
-   "items": [
-    "putcall"
-   ]
-  }
- ],
+ "actions": [],
  "reruns": {
   "update-data.yml": 1
  },
  "runs": {
   "update-data.yml": [
+   {
+    "id": 52903924071,
+    "status": "completed",
+    "conclusion": "success",
+    "event": "schedule",
+    "at": "12:48",
+    "url": "https://github.com/Jackie84112/macro-dashboard/actions/runs/52903924071"
+   },
    {
     "id": 52871129798,
     "status": "completed",
