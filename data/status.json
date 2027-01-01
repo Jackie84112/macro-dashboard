@@ -1,6 +1,6 @@
 {
  "date": "2027-01-01",
- "checked": "2027-01-01 13:05",
+ "checked": "2027-01-01 13:52",
  "state": "failed",
  "ref": {
   "us": "2026-12-31",
@@ -133,8 +133,8 @@
    "key": "market",
    "page": "大盤監控",
    "name": "全部網頁",
-   "latest": "2027-01-01 12:17",
-   "need": "2027-01-01 10:55",
+   "latest": "2027-01-01 13:17",
+   "need": "2027-01-01 11:42",
    "ok": true,
    "kind": "other",
    "wf": null,
@@ -206,6 +206,14 @@
    }
   ],
   "update-margin.yml": [
+   {
+    "id": 53096906272,
+    "status": "completed",
+    "conclusion": "success",
+    "event": "schedule",
+    "at": "13:51",
+    "url": "https://github.com/Jackie84112/macro-dashboard/actions/runs/53096906272"
+   },
    {
     "id": 53062835777,
     "status": "completed",
