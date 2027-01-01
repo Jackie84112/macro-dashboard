@@ -1,7 +1,7 @@
 {
  "date": "2027-01-01",
- "checked": "2027-01-01 08:32",
- "state": "retrying",
+ "checked": "2027-01-01 08:33",
+ "state": "failed",
  "ref": {
   "us": "2026-12-31",
   "us_prev": "2026-12-30",
@@ -90,13 +90,12 @@
    "key": "margin",
    "page": "融資槓桿",
    "name": "指數月線",
-   "latest": "2026-12-30",
+   "latest": "2026-12-31",
    "need": "2026-12-31",
-   "ok": false,
+   "ok": true,
    "kind": "github",
    "wf": "update-margin.yml",
-   "note": "",
-   "state": "waiting"
+   "note": ""
   },
   {
    "key": "vpvr",
@@ -136,7 +135,7 @@
    "page": "大盤監控",
    "name": "全部網頁",
    "latest": "2027-01-01 08:18",
-   "need": "2027-01-01 06:22",
+   "need": "2027-01-01 06:23",
    "ok": true,
    "kind": "other",
    "wf": null,
@@ -183,13 +182,6 @@
    "items": [
     "putcall"
    ]
-  },
-  {
-   "wf": "update-margin.yml",
-   "state": "waiting",
-   "items": [
-    "margin"
-   ]
   }
  ],
  "reruns": {
@@ -214,7 +206,16 @@
     "url": "https://github.com/Jackie84112/macro-dashboard/actions/runs/53062493064"
    }
   ],
-  "update-margin.yml": []
+  "update-margin.yml": [
+   {
+    "id": 53062835777,
+    "status": "completed",
+    "conclusion": "success",
+    "event": "workflow_dispatch",
+    "at": "08:33",
+    "url": "https://github.com/Jackie84112/macro-dashboard/actions/runs/53062835777"
+   }
+  ]
  },
  "notes": []
 }
