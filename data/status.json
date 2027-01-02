@@ -1,6 +1,6 @@
 {
  "date": "2027-01-02",
- "checked": "2027-01-02 08:31",
+ "checked": "2027-01-02 08:33",
  "state": "failed",
  "ref": {
   "us": "2026-12-31",
@@ -134,7 +134,7 @@
    "page": "大盤監控",
    "name": "全部網頁",
    "latest": "2027-01-02 08:17",
-   "need": "2027-01-02 06:21",
+   "need": "2027-01-02 06:23",
    "ok": true,
    "kind": "other",
    "wf": null,
@@ -187,7 +187,16 @@
     "url": "https://github.com/Jackie84112/macro-dashboard/actions/runs/53223181613"
    }
   ],
-  "update-margin.yml": []
+  "update-margin.yml": [
+   {
+    "id": 53223509543,
+    "status": "completed",
+    "conclusion": "success",
+    "event": "workflow_dispatch",
+    "at": "08:33",
+    "url": "https://github.com/Jackie84112/macro-dashboard/actions/runs/53223509543"
+   }
+  ]
  },
  "notes": []
 }
